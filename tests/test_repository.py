@@ -79,6 +79,14 @@ def test_separation_lengths():
         assert r[-1] - s[0] == pytest.approx(length, abs=6e-4)
 
 
+def test_schemes_agree_on_the_finest_grids():
+    length = [
+        r[-1] - s[0]
+        for s, r in map(bubble, ("sbli_muscl_400_t20", "sbli_wenoz_280_t20", "sbli_teno_280_t20"))
+    ]
+    assert max(length) - min(length) < 5e-4
+
+
 def test_skin_friction_ahead_of_the_shock_follows_blasius():
     x, c, _ = cf("sbli_teno_200_t20")
     k = (x > 0.3) & (x < 0.5)

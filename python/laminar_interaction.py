@@ -2,7 +2,8 @@
 
 from style import *
 from fields import load, summary
-from fields import cf, bubble
+from fields import cf
+from separation_limits import REFERENCES, all_lengths, cost
 
 TAG = {1: "muscl", 3: "wenoz", 4: "teno"}
 g = 1.4
@@ -43,45 +44,23 @@ a.set(
 a.legend(ncol=2, fontsize=7.8)
 f.tight_layout()
 save(f, "sbli", dpi=260)
-L = {}
-PROPOSAL = {
-    1: (100, 140, 200),
-    3: (100, 140),
-    4: (100, 140, 200),
-}  # grids shown in the figures of the proposal
-for R in (1, 3, 4):
-    for n in PROPOSAL[R]:
-        k = f"sbli_{TAG[R]}_100_t35_s0" if n == 100 and R != 3 else f"sbli_{TAG[R]}_{n}_t20"
-        s, r = bubble(k)
-        X, c, p = cf(k)
-        L[(R, n)] = r[-1] - s[0]
-        print(
-            R,
-            n,
-            "sep %.4f reatt %.4f L %.4f" % (s[0], r[-1], r[-1] - s[0]),
-            len(s),
-            "cfmin %.3e" % c[(X > 0.6) & (X < 1.4)].min(),
-        )
-# iterations for 20 time units; the continued runs cover 11 of them (t = 9 to 20), as in the proposal
-its = {
-    (1, 100): summary("sbli_muscl_100_t35")["it"],
-    (4, 100): summary("sbli_teno_100_t35")["it"],
-    (3, 100): summary("sbli_wenoz_100_t15")["it"] * 20 / 15,
-}
-for R, n in L:
-    if n > 100:
-        its[R, n] = summary(f"sbli_{TAG[R]}_{n}_t20")["it"] * 20 / 11
-TH = {1: 6.66, 2: 4.37, 3: 3.47, 4: 3.39}
+Q = all_lengths()
+for (t, n), (s, r, l) in Q.items():
+    print(
+        f"{t:6s} {n:4d}  separation {s:.4f}  reattachment {r:.4f}  length {l:.4f}  cost {cost(t, n):6.0f} core-s"
+    )
 f, ax = plt.subplots(1, 2, figsize=(6.7, 2.8), sharey=True)
 for R in (1, 3, 4):
-    ns = sorted(n for r, n in L if r == R)
+    ns = [n for t, n in Q if t == TAG[R]]
     c, l, nm = SC[R]
-    C = [its[(R, n)] * 3 * n * (n * 0.6) / TH[R] / 1e6 for n in ns]
-    ax[0].plot([100 / n for n in ns], [L[(R, n)] for n in ns], "o" + l, color=c, label=nm, ms=4)
-    ax[1].semilogx(C, [L[(R, n)] for n in ns], "o" + l, color=c, ms=4)
-    print(nm, [(n, "%.0fs" % q, "%.4f" % L[(R, n)]) for n, q in zip(ns, C)])
+    y = [Q[TAG[R], n][2] for n in ns]
+    ax[0].plot([100 / n for n in ns], y, "o" + l, color=c, label=nm, ms=4)
+    ax[1].semilogx([cost(TAG[R], n) for n in ns], y, "o" + l, color=c, ms=4)
+for a in ax:
+    a.axhspan(REFERENCES[0], REFERENCES[-1], color=GOLD, alpha=0.18, lw=0, zorder=0)
+ax[0].text(0.98, 0.4835, "extrapolated", fontsize=7.6, color=GREY, ha="right", va="center")
 ax[0].set(xlabel=r"relative cell size $100/N_x$", ylabel=r"separation length $L_{\rm sep}$", xlim=(0, 1.05))
 ax[1].set(xlabel="cost (core-seconds)")
-ax[0].legend()
+ax[0].legend(loc="lower left")
 f.tight_layout()
 save(f, "sblicost")

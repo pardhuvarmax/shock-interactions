@@ -40,7 +40,7 @@ def length(tag, n):
     return s[0], r[-1], r[-1] - s[0]
 
 
-REFERENCES = (0.476, 0.484, 0.490, 0.500)  # assumed converged lengths
+REFERENCES = (0.479, 0.483, 0.488)  # converged length: lower limit, mean, upper limit (see the output)
 
 
 def limit(n, L):
@@ -55,14 +55,20 @@ def limit(n, L):
     return p, L[2] - c * h[2] ** p
 
 
+def all_lengths():
+    """{(scheme, cells along the plate): (separation, reattachment, length)} at t = 20"""
+    r = {(t, n): length(t, n) for t in ("muscl", "wenoz", "teno") for n in (100, 140, 200, 280, 400)}
+    return {k: v for k, v in r.items() if v}
+
+
 if __name__ == "__main__":
     L = {}
-    for tag in ("muscl", "wenoz", "teno"):
-        for n in (100, 140, 200, 280):
-            q = length(tag, n)
-            if q:
-                L[tag, n] = q[2]
-                print(f"{tag:6s} {n:4d}  separation {q[0]:.4f}  reattachment {q[1]:.4f}  length {q[2]:.4f}")
+    for (tag, n), q in all_lengths().items():
+        L[tag, n] = q[2]
+        print(
+            f"{tag:6s} {n:4d}  separation {q[0]:.4f}  reattachment {q[1]:.4f}  length {q[2]:.4f}"
+            f"  cost {cost(tag, n):6.0f} core-s"
+        )
     for tag in ("muscl", "wenoz", "teno"):
         g = [n for t, n in L if t == tag]
         for k in range(len(g) - 2):
@@ -82,21 +88,10 @@ if __name__ == "__main__":
                     f"MUSCL error / {tag} error at {np.exp(c):5.0f} core-s ({tag} {n}):",
                     *[f"{ref}: {q:.2f} " for ref, q in zip(REFERENCES, r)],
                 )
-
-    # figure with the two runs added after the proposal (open symbols)
-    from style import RED, NAVY, TEAL, plt
-
-    f, a = plt.subplots(figsize=(4.6, 3.1))
-    for tag, c, m, label in (
-        ("muscl", NAVY, "o", "MUSCL"),
-        ("wenoz", TEAL, "s", "WENO5-Z"),
-        ("teno", RED, "^", "TENO5"),
-    ):
-        g = [n for t, n in L if t == tag]
-        a.plot([100 / n for n in g], [L[tag, n] for n in g], "-", color=c, lw=1.2, label=label)
-        for n in g:
-            new = (tag, n) in (("wenoz", 200), ("muscl", 280))
-            a.plot(100 / n, L[tag, n], m, color=c, ms=5, mfc="w" if new else c)
-    a.set(xlabel=r"relative cell size $100/N_x$", ylabel=r"separation length $L_{\rm sep}$", xlim=(0, 1.05))
-    a.legend(loc="lower left")
-    f.savefig(ROOT + "/figures/separation_extended.png", dpi=170)
+    print("change of the length after t = 20, on 200 x 120 cells:")
+    for tag in ("muscl", "teno"):
+        t = [L[tag, 200]]
+        for name in (f"sbli_{tag}_200_t35_s0", f"sbli_{tag}_200_t35_s1", f"sbli_{tag}_200_t35"):
+            a, b = bubble(name)
+            t.append(b[-1] - a[0])
+        print(f"{tag:6s}", *[f"t={k}: {q:.4f}" for k, q in zip((20, 25, 30, 35), t)])
