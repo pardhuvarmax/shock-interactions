@@ -1,0 +1,61 @@
+# name | group | arguments of bin/hoss | run whose field is the starting point (or -)
+vortex_muscl_20 | vortex | case=vortex rec=1 n=20 | -
+vortex_muscl_40 | vortex | case=vortex rec=1 n=40 | -
+vortex_muscl_80 | vortex | case=vortex rec=1 n=80 | -
+vortex_muscl_160 | vortex | case=vortex rec=1 n=160 | -
+vortex_wenojs_20 | vortex | case=vortex rec=2 n=20 | -
+vortex_wenojs_40 | vortex | case=vortex rec=2 n=40 | -
+vortex_wenojs_80 | vortex | case=vortex rec=2 n=80 | -
+vortex_wenojs_160 | vortex | case=vortex rec=2 n=160 | -
+vortex_wenoz_20 | vortex | case=vortex rec=3 n=20 | -
+vortex_wenoz_40 | vortex | case=vortex rec=3 n=40 | -
+vortex_wenoz_80 | vortex | case=vortex rec=3 n=80 | -
+vortex_wenoz_160 | vortex | case=vortex rec=3 n=160 | -
+vortex_teno_20 | vortex | case=vortex rec=4 n=20 | -
+vortex_teno_40 | vortex | case=vortex rec=4 n=40 | -
+vortex_teno_80 | vortex | case=vortex rec=4 n=80 | -
+vortex_teno_160 | vortex | case=vortex rec=4 n=160 | -
+vortex_wenoz_corr_20 | vortex | case=vortex rec=3 fix=1 n=20 | -
+vortex_wenoz_corr_40 | vortex | case=vortex rec=3 fix=1 n=40 | -
+vortex_wenoz_corr_80 | vortex | case=vortex rec=3 fix=1 n=80 | -
+vortex_wenoz_corr_160 | vortex | case=vortex rec=3 fix=1 n=160 | -
+vortex_teno_corr_20 | vortex | case=vortex rec=4 fix=1 n=20 | -
+vortex_teno_corr_40 | vortex | case=vortex rec=4 fix=1 n=40 | -
+vortex_teno_corr_80 | vortex | case=vortex rec=4 fix=1 n=80 | -
+vortex_teno_corr_160 | vortex | case=vortex rec=4 fix=1 n=160 | -
+vortex_wenoz_corr_eps_20 | vortex | case=vortex rec=3 fix=1 n=20 eps=0.0625 | -
+vortex_wenoz_corr_eps_40 | vortex | case=vortex rec=3 fix=1 n=40 eps=0.00390625 | -
+vortex_wenoz_corr_eps_80 | vortex | case=vortex rec=3 fix=1 n=80 eps=0.000244140625 | -
+vortex_wenoz_corr_eps_160 | vortex | case=vortex rec=3 fix=1 n=160 eps=1.525878906e-05 | -
+dmr_muscl_60 | dmr | case=dmr rec=1 n=60 hyb=1 | -
+dmr_muscl_120 | dmr | case=dmr rec=1 n=120 hyb=1 | -
+dmr_muscl_150 | dmr | case=dmr rec=1 n=150 hyb=1 | -
+dmr_muscl_240 | dmr | case=dmr rec=1 n=240 hyb=1 | -
+dmr_wenojs_60 | dmr | case=dmr rec=2 n=60 hyb=1 | -
+dmr_wenojs_120 | dmr | case=dmr rec=2 n=120 hyb=1 | -
+dmr_wenoz_60 | dmr | case=dmr rec=3 n=60 hyb=1 | -
+dmr_wenoz_120 | dmr | case=dmr rec=3 n=120 hyb=1 | -
+dmr_wenoz_240 | dmr | case=dmr rec=3 n=240 hyb=1 | -
+dmr_teno_60 | dmr | case=dmr rec=4 n=60 hyb=1 | -
+dmr_teno_120 | dmr | case=dmr rec=4 n=120 hyb=1 | -
+dmr_teno_240 | dmr | case=dmr rec=4 n=240 hyb=1 | -
+inlet_muscl | inlet | case=inlet x1=8.36936235 xl=14.43651798 yl=4.31530565 n=48 ni=600 rec=1 t=10 | -
+inlet_wenoz | inlet | case=inlet x1=8.36936235 xl=14.43651798 yl=4.31530565 n=48 ni=600 rec=3 t=10 | -
+sbli_muscl_100_t15 | sbli | case=sbli rec=1 n=100 nj=60 t=15 | -
+sbli_muscl_100_t35 | sbli | case=sbli rec=1 n=100 nj=60 t0=15 t=35 snap=5 | sbli_muscl_100_t15
+sbli_teno_100_t15 | sbli | case=sbli rec=4 n=100 nj=60 t=15 | -
+sbli_teno_100_t35 | sbli | case=sbli rec=4 n=100 nj=60 t0=15 t=35 snap=5 | sbli_teno_100_t15
+sbli_wenoz_100_t15 | sbli | case=sbli rec=3 n=100 nj=60 t=15 | -
+sbli_wenoz_100_t20 | sbli | case=sbli rec=3 n=100 nj=60 t0=15 t=20 | sbli_wenoz_100_t15
+sbli_muscl_140_t9 | sbli | case=sbli rec=1 n=140 nj=84 t=9 | -
+sbli_muscl_140_t20 | sbli | case=sbli rec=1 n=140 nj=84 t0=9 t=20 | sbli_muscl_140_t9
+sbli_wenoz_140_t9 | sbli | case=sbli rec=3 n=140 nj=84 t=9 | -
+sbli_wenoz_140_t20 | sbli | case=sbli rec=3 n=140 nj=84 t0=9 t=20 | sbli_wenoz_140_t9
+sbli_teno_140_t9 | sbli | case=sbli rec=4 n=140 nj=84 t=9 | -
+sbli_teno_140_t20 | sbli | case=sbli rec=4 n=140 nj=84 t0=9 t=20 | sbli_teno_140_t9
+sbli_muscl_200_t9 | sbli | case=sbli rec=1 n=200 nj=120 t=9 | -
+sbli_muscl_200_t20 | sbli | case=sbli rec=1 n=200 nj=120 t0=9 t=20 | sbli_muscl_200_t9
+sbli_teno_200_t9 | sbli | case=sbli rec=4 n=200 nj=120 t=9 | -
+sbli_teno_200_t20 | sbli | case=sbli rec=4 n=200 nj=120 t0=9 t=20 | sbli_teno_200_t9
+sbli_wenoz_200_t20 | sbli_added | case=sbli rec=3 n=200 nj=120 t=20 | -
+sbli_muscl_280_t20 | sbli_added | case=sbli rec=1 n=280 nj=168 t=20 | -
