@@ -1,0 +1,76 @@
+\chapter{Quantities of Interest and the Equal-Cost Framework}\label{ch:cost}
+\first{W}{hether} one scheme is better than another depends on what is measured and what is held fixed. Most published comparisons hold the grid fixed and measure a norm. This chapter defines what is measured here and derives the condition under which a more expensive scheme repays its cost.
+
+\section{Quantities of Interest}
+Five quantities are used. Each is a number that a designer would act on, and each is extracted by a stated, automated rule.
+\begin{description}[style=nextline,leftmargin=1.4em,font=\normalfont\bfseries]
+\item[Separation length $\Lsep$] The distance between the zero crossings of skin friction $C_f$, located by linear interpolation between cell centres. If there are several bubbles, the outermost crossings are used and the interior ones recorded.
+\item[Peak wall pressure and heat flux] The maximum of $p_w$ and $q_w$ over a stated interval, from a parabola through the three highest points. Heat flux is expressed as a Stanton number.
+\item[Shock-train leading edge $x_{\mathrm{ST}}$] The first station at which wall pressure exceeds its undisturbed value by 5\%, the definition used in \cite{Gillespie2023}. For unsteady trains its mean, range and spectrum are reported.
+\item[Unstart back-pressure $\pb^{\,u}$] The midpoint of the narrowest bracket $[\pb^-,\pb^+]$ for which the lower value gives a train that remains in the isolator and the upper does not.
+\item[Total-pressure recovery] The mass-averaged value at the isolator exit,
+\begin{equation}\eta_p=\frac{\int_0^H\rho u\,p_t\,\dd y}{p_{t\infty}\int_0^H\rho u\,\dd y}.\end{equation}
+\end{description}
+
+\section{Position and Structure}\label{sec:posstruct}
+Two independent studies found that refining the grid moved a shock train without much changing its form \cite{Gillespie2023,Baurle2013}. A single error norm on wall pressure confuses the two: a perfect train displaced by one shock spacing scores as badly as a train with the wrong shocks. They are therefore separated.
+
+\begin{defn}[Position and structure error]\label{def:ps} Let $p_w(x)$ and $p_w^{\mathrm{ref}}(x)$ be wall-pressure distributions with leading edges $x_{\mathrm{ST}}$ and $x_{\mathrm{ST}}^{\mathrm{ref}}$. The \emph{position error} and \emph{structure error} are
+\begin{equation}E_{\mathrm{pos}}=\frac{x_{\mathrm{ST}}-x_{\mathrm{ST}}^{\mathrm{ref}}}{H},\qquad E_{\mathrm{str}}=\frac1{p_1}\left[\frac1{\ell}\int_0^{\ell}\left(p_w(x_{\mathrm{ST}}+\xi)-p_w^{\mathrm{ref}}(x_{\mathrm{ST}}^{\mathrm{ref}}+\xi)\right)^2\dd\xi\right]^{1/2},\end{equation}
+over a common length $\ell$ spanning the shorter train.\end{defn}
+
+\section{Convergence and Uncertainty}
+Each quantity $Q$ is computed on at least three grids. With values $Q_1,Q_2,Q_3$ from fine to coarse and constant refinement ratio $r$, the observed order, extrapolated value and grid convergence index \cite{Roache1998} are
+\begin{equation}q=\frac{\ln\left|(Q_3-Q_2)/(Q_2-Q_1)\right|}{\ln r},\quad Q_{\mathrm{ext}}=Q_1+\frac{Q_1-Q_2}{r^q-1},\quad\mathrm{GCI}=1.25\,\frac{|Q_1-Q_2|/|Q_1|}{r^q-1}.\label{eq:gci}\end{equation}
+Three rules guard against misuse. The order is \emph{measured}, never assumed to be the design order. If the sequence is not monotone, no extrapolation is made and the range is reported instead. And when schemes are compared with a common reference, that reference is the mean of extrapolations from at least two different schemes, with their difference added to the uncertainty, so that no scheme is judged by its own limit.
+
+\section{The Break-Even Criterion}\label{sec:breakeven}
+\subsection{Derivation}
+Let a scheme on a grid of $N$ cells per unit length in $d$ dimensions cost
+\begin{equation}\mathcal C=\kappa N^{d+m},\label{eq:costmodel}\end{equation}
+where $\kappa$ is the cost of one cell update and $m$ describes how the number of time steps grows: $m=1$ under a convective limit, $m=2$ under a viscous one, and $m\approx0$ for an ideal implicit steady solver. Let its error in a quantity $Q$ be $E=KN^{-q}$.
+
+\begin{prop}[Break-even]\label{prop:be} Let a low-order scheme $L$ and a high-order scheme $H$ converge at the same observed rate $q$ in the quantity of interest, with error constants $K_L,K_H$ and cost ratio $R=\kappa_H/\kappa_L$. At equal cost, $H$ has the smaller error if and only if
+\begin{equation}\frac{K_L}{K_H}>R^{\,q/(d+m)}.\label{eq:be}\end{equation}\end{prop}
+\begin{proof} Equal cost requires $\kappa_LN_L^{d+m}=\kappa_HN_H^{d+m}$, so $N_L=R^{1/(d+m)}N_H$: the cheaper scheme affords a grid finer by that factor. Then $E_L/E_H=(K_L/K_H)(N_H/N_L)^q=(K_L/K_H)R^{-q/(d+m)}$, which exceeds one precisely when \eqref{eq:be} holds.\end{proof}
+
+The ratio $K_L/K_H$ is simply the ratio of errors on the same grid, so the test can be applied to any published equal-grid comparison once $R$ and $q$ are known.
+
+\subsection{Consequences}
+Table~\ref{tab:be} evaluates the threshold for $q=1$, the expected rate when a shock controls the error. Three observations follow.
+
+\begin{table}[!htbp]\centering\caption[Break-even error ratio for first-order convergence]{Break-even error ratio $R^{q/(d+m)}$ for first-order convergence ($q=1$) with a convective time-step limit ($m=1$)}\label{tab:be}\small
+\begin{tabular}{@{}lcccc@{}}\toprule\thd{Cost ratio} $R$&1.5&2&4&6\\\midrule
+one dimension&1.22&1.41&2.00&2.45\\two dimensions&1.14&1.26&1.59&1.82\\three dimensions&1.11&1.19&1.41&1.57\\\bottomrule\end{tabular}\end{table}
+
+\emph{Dimension favours the expensive scheme.} In one dimension at $R=6$ the high-order method must cut the error by 2.45. This matches Greenough and Rider's finding that the second-order method could afford a grid 2 to 2.5 times finer \cite{Greenough2004}, and explains why it won: their shocked problems showed equal-grid error ratios of no more than about two. In two dimensions the same cost ratio requires 1.82, and in three 1.57.
+
+\emph{Implementation matters as much as mathematics.} Their cost ratio was about six; the pilot solver of Chapter~\ref{ch:pilot} has a ratio near two, because both reconstructions share the same flux, integrator and data layout. At $R=2$ in two dimensions the threshold is only 1.26. A conclusion drawn from one code does not transfer to another unless $R$ is reported.
+
+\emph{The threshold is modest.} High order does not need to be dramatically better. It needs to be reliably better by tens of per cent in the quantity that matters. Figure~\ref{fig:equalcost} shows why the comparison at equal grid can mislead.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[scale=1]
+\begin{scope}
+\draw[->] (0,0)--(5.7,0) node[below left,lab]{$\log N$};\draw[->] (0,0)--(0,4) node[above,lab]{$\log E$};
+\draw[navy,line width=1.3pt] (.5,3.5)--(5.2,.8) node[right,lab,navy]{$L$};\draw[brick,line width=1.3pt] (.5,2.9)--(5.2,.2) node[right,lab,brick]{$H$};
+\draw[<->,mid] (2,2.04)--(2,2.64) ;\draw[mid] (2,2.2)--(1.45,1.25) node[below,lab,black]{$\log(K_L/K_H)$};\node[lab] at (3.1,3.75) {equal grid: $H$ always ahead};
+\end{scope}
+\begin{scope}[xshift=7.6cm]
+\draw[->] (0,0)--(5.7,0) node[below left,lab]{$\log\mathcal C$};\draw[->] (0,0)--(0,4) node[above,lab]{$\log E$};
+\draw[navy,line width=1.3pt] (.5,3.3)--(5.2,1.0) node[right,lab,navy]{$L$};
+\draw[brick,line width=1.3pt] (.9,2.75)--(5.3,.6) node[right,lab,brick]{$H$ pays};
+\draw[brick,dashed,line width=1.1pt] (1.1,3.55)--(5.3,1.5) node[right,lab,brick]{$H$ does not};
+\draw[->,mid] (1.6,3.95)--(2.6,3.95) node[midway,above,lab,black]{shift by $\log R$};
+\end{scope}
+\end{tikzpicture}
+\caption[Comparison at equal grid and at equal cost]{The two ways of comparing schemes (schematic). At equal grid (left) the high-order scheme has the smaller error constant. At equal cost (right) its line is shifted by the cost ratio, and it may finish on either side.}\label{fig:equalcost}\end{figure}
+
+\subsection{Beyond the proposition}
+Two assumptions can fail. First, the rates may differ. If the high-order scheme converges faster in some range, a crossover grid exists beyond which it wins, and the crossover itself is the result to report. Second, a scheme may fail to converge at all: a limit cycle, a wrong branch or limiter activation is recorded as an outcome, with its frequency, not discarded.
+
+\section{Measuring Cost}\label{sec:cost}
+Cost is reported in three ways, because each answers a different question: core-seconds per cell update, which characterises the implementation; time to solution at the largest stable time step, which includes stiffness; and memory traffic per update, which predicts behaviour on other hardware through the roofline model \cite{Williams2009}. Timings are taken on an otherwise idle machine with fixed thread placement, repeated five times after a warm-up, and the median and range reported. On processors with two kinds of core, threads are pinned to one kind. Because a compiler may vectorise one kernel and not another, the compiled inner loop of every reconstruction is inspected before $R$ is quoted; the author's $N$-body study once measured a large speed-up that was only this (Section~\ref{sec:prior}).
+
+\section{Error Budget}
+Research Question~5 needs numerical and modelling effects on one scale. For each quantity the \emph{effect size} of a factor is defined as the change it produces divided by the GCI of the fine-grid reference. An effect below one is not distinguishable from discretisation uncertainty. Effects are computed for reconstruction, flux, sensor threshold, $C_T$, positivity device, gas model, wall temperature, turbulence closure and spanwise extent, and ranked. The product is a single chart for each quantity from which a practitioner can read what to improve first.

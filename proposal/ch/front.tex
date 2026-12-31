@@ -1,0 +1,46 @@
+\thispagestyle{empty}
+\begin{center}
+\vspace*{1.1cm}{\textls[260]{\textsc{a research proposal}}}\\[1.5cm]
+\rule{\linewidth}{.6pt}\\[-10pt]\rule{\linewidth}{.6pt}\\[1.15cm]
+{\fontsize{21.5}{33}\selectfont\bfseries\textls[15]{Higher-Order Computational Modelling\\of Shock Interactions in Hypersonic\\Propulsion Flows}\par}\vspace{.8cm}
+{\large\itshape When Does Reconstruction Order Pay at Equal Cost?}\\[1.1cm]
+\rule{\linewidth}{.6pt}\\[-10pt]\rule{\linewidth}{1.4pt}\\[1.0cm]
+\begin{tikzpicture}[scale=.52]
+\shade[left color=navy!4,right color=navy!22] (0,0)--(14.437,4.315)--(8.369,1.326)--cycle;
+\shade[left color=navy!22,right color=plum!38] (8.369,1.326)--(14.437,4.315)--(15.308,3.315)--cycle;
+\shade[left color=plum!45,right color=brick!55] (14.437,4.315)--(18.05,3.315)--(21.3,4.315)--cycle;
+\shade[left color=navy!14,right color=plum!30] (15.308,3.315)--(14.7,4.0)--(18.05,3.315)--cycle;
+\shade[left color=brick!40,right color=gold!60] (18.05,3.315)--(21.3,4.315)--(24.6,3.315)--cycle;
+\shade[left color=gold!50,right color=gold!25] (21.3,4.315)--(25.3,4.315)--(25.3,3.5)--(24.6,3.315)--cycle;
+\fill[black] (0,0)--(8.369,1.326)--(15.308,3.315)--(25.3,3.315)--(25.3,2.95)--(15.4,2.95)--(8.5,.95)--cycle;
+\fill[black] (14.437,4.315)--(25.3,4.315)--(25.3,4.62)--(16.0,4.62)--cycle;
+\draw[brick,line width=1.2pt] (0,0)--(14.437,4.315) (8.369,1.326)--(14.437,4.315)--(18.05,3.315)--(21.3,4.315)--(24.6,3.315);
+\foreach \y in {1.3,2.2,3.1,4.0,4.9} \draw[->,line width=.7pt] (-2.4,\y)--(-.3,\y);
+\node[font=\small] at (-1.3,5.6) {$\Minf\gg1$};\node[font=\small] at (23.2,5.25) {$\pb$};
+\end{tikzpicture}\\[1.5cm]
+{\textls[120]{\textsc{Pardhu Varma}}}\\[7pt]{\small\itshape Computational Fluid Mechanics\ \ $\cdot$\ \ Numerical Methods\ \ $\cdot$\ \ Hypersonic Propulsion}\\[1.0cm]
+{\textls[140]{\textsc{December 2026}}}
+\end{center}
+\cleardoublepage\setcounter{page}{1}\pagenumbering{roman}
+\chapter*{Abstract}\addcontentsline{toc}{chapter}{Abstract}\thispagestyle{plain}
+\input{ch/abstract}
+\clearpage
+\chapter*{Executive Summary}\addcontentsline{toc}{chapter}{Executive Summary}\thispagestyle{plain}
+\begin{center}\itshape\small The proposal in five parts.\end{center}\vspace{6pt}
+\newcommand{\espart}[3]{\par\noindent\begin{minipage}[t]{.12\linewidth}\raggedleft{\Large\bfseries #1}\end{minipage}\hspace{.04\linewidth}\begin{minipage}[t]{.78\linewidth}\textbf{#2}\\[3pt]\small #3\end{minipage}\par\vspace{16pt}}
+\input{ch/es}
+\clearpage
+\markboth{Contents}{}{\linespread{.97}\selectfont\tableofcontents\par}
+\clearpage\markboth{List of Figures}{}\listoffigures\addcontentsline{toc}{chapter}{List of Figures}
+\clearpage\markboth{List of Tables}{}\listoftables\addcontentsline{toc}{chapter}{List of Tables}
+\chapter*{Nomenclature}\addcontentsline{toc}{chapter}{Nomenclature}\markboth{Nomenclature}{}
+\vspace*{-14pt}\begin{center}\footnotesize\renewcommand{\arraystretch}{.93}
+\textbf{Roman symbols}\\[4pt]
+\begin{tabular}{@{}p{2.7cm}p{10cm}@{}}\toprule
+$a$&speed of sound\\$\mathcal C$&computational cost\\$C_f$&skin-friction coefficient\\$C_T$&TENO cut-off parameter\\$\mathrm{CR_i}$&internal contraction ratio, cowl plane to throat\\$c_p,c_v$&specific heats at constant pressure and volume\\$d$&number of space dimensions\\$d_k$&optimal linear weights\\$E$&total energy per unit volume; error (context)\\$\bF,\bG$&inviscid flux vectors\\$H$&isolator height; $H_t$, total specific enthalpy\\$K$&error constant\\$L_{\mathrm{iso}},L_{\mathrm{st}},\Lsep$&isolator, shock-train and separation lengths\\$M,\Minf$&local and free-stream Mach number\\$m$&time-step exponent in the cost model\\$N$&cells per unit length\\$p,p_t,\pb$&static, total and back pressure\\$q$&observed order; heat flux; generic variable (context)\\$R$&cost ratio; gas constant (context)\\$S_L,S_R,S_*$&HLLC wave speeds\\$T$&temperature\\$\bU$&vector of conserved variables\\$\bu=(u,v)$&velocity\\$x_{\mathrm{ST}}$&shock-train leading edge\\\bottomrule\end{tabular}\\[14pt]
+\textbf{Greek symbols}\\[4pt]
+\begin{tabular}{@{}p{2.7cm}p{10cm}@{}}\toprule
+$\alpha,\alpha^*$&ramp angle; scaled ramp angle\\$\beta$&shock wave angle; $\beta_k$, smoothness indicator\\$\gamma$&ratio of specific heats; $\gamma_k$, TENO measure\\$\epsilon_s$&shock-sensor threshold\\$\eta_p$&total-pressure recovery\\$\theta$&flow deflection; momentum thickness (context)\\$\theta_N,\theta_D$&von Neumann and detachment angles\\$\kappa$&cost per cell update\\$\mu$&dynamic viscosity\\$\rho$&density\\$\tau_5$&global smoothness indicator\\$\omega_k$&nonlinear weights\\\bottomrule\end{tabular}\\[14pt]
+\needspace{12\baselineskip}\textbf{Abbreviations}\\[4pt]
+\begin{tabular}{@{}p{2.7cm}p{10cm}@{}}\toprule
+CFD&computational fluid dynamics\\CFL&Courant--Friedrichs--Lewy number\\GCI&grid convergence index\\HLL(E/C)&Harten--Lax--van Leer (Einfeldt / Contact) flux\\MUSCL&Monotone Upstream-centred Scheme for Conservation Laws\\RANS&Reynolds-averaged Navier--Stokes\\SST&shear-stress transport turbulence model\\TENO&targeted essentially non-oscillatory\\WENO&weighted essentially non-oscillatory\\\bottomrule\end{tabular}\end{center}

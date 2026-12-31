@@ -1,0 +1,23 @@
+\chapter{Conclusion and Future Directions}\label{ch:concl}
+\first{T}{his proposal} began from a common assumption, that higher-order schemes predict shock interactions better, and turned it into a measurable question. The answer matters because hypersonic inlets are designed on margins, such as isolator length and unstart back-pressure, that respond strongly to small errors, and because every group that computes them works within a fixed budget.
+
+\section{Summary of the Proposal}
+The project will build one solver in which reconstruction order is the only variable, verify it against exact solutions, and use it to compare second-order MUSCL with fifth-order WENO-Z and TENO reconstruction on shock interactions of increasing complexity: reflection, interference on a blunt lip, laminar separation, and a self-consistent inlet--isolator under back-pressure. The comparison is made at equal cost and in the quantities a designer uses. A closed-form criterion states how much better a scheme must be to repay its price, and a decomposition separates errors in where a shock train stands from errors in what it looks like. The numerical effects are then ranked beside those of gas model, wall temperature, turbulence closure and dimensionality.
+
+\section{What the Pilot Already Shows}
+A small solver written for this proposal has already run the comparison on a few cases (Chapter~\ref{ch:pilot}). Three findings stand out. A finite-volume scheme with fifth-order reconstruction and one flux per face is second-order in nonlinear two-dimensional flow, and all schemes are close to first order behind shocks. For an inviscid Mach 6 inlet, second- and fifth-order reconstruction give the same recovery, mean state and reflection pattern, so the cheaper scheme is preferable. For a laminar separation bubble, fifth-order TENO reconstruction halves the error in separation length at equal cost, judged against the extrapolated limit; WENO-Z gains little. The benefit appears where a smooth shear layer controls the answer. These results are preliminary, and the project exists to test them.
+
+\section{Significance}
+If higher order pays, the project will say where and by how much, and will supply the evidence that production codes would need before changing their defaults. If it does not, a widespread expectation will have been tested and bounded, and effort can move to grids, fluxes or closures. If, as the pilot suggests, the answer depends on the interaction and on the quantity, the result will be a map: a rule for choosing a scheme from the physics to be captured and the budget available.
+
+\section{Future Directions}
+\begin{itemize}
+\item \textbf{Three dimensions.} The break-even threshold falls with dimension (Table~\ref{tab:be}), and sidewall effects are of first importance in isolators. Span-periodic and full-duct computations are the natural next step.
+\item \textbf{Scale-resolving simulation.} In turbulent flow low dissipation has a value beyond the mean quantities studied here. The same protocol can be applied to implicit large-eddy simulation of shock trains.
+\item \textbf{Shock tracking and adaptive meshes.} Aligning the mesh with the shock removes the first-order error at its source; adapting the grid changes the cost model. Both alter the trade-off quantified here.
+\item \textbf{Thermochemistry and combustion.} Finite-rate chemistry multiplies the cost of a cell, which lowers the \emph{relative} cost of high-order reconstruction and so should favour it.
+\item \textbf{Shock geometry.} The methods of the companion proposal \cite{Varma2026} can measure whether schemes that agree on separation length also agree on the shape of the separation shock. Its first test case showed that such a comparison needs a smoothing length well above the cell size \cite{KonduruShock2026}.
+\end{itemize}
+
+\section{Closing Remark}
+Two schemes, one budget, one shock train: which should be trusted to say where it will stand? The mathematics of both is known. The physics they are asked to predict is known well enough to test them. What has been missing is a fair race. This proposal sets out the course, and the first laps have been run.

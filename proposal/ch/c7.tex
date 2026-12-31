@@ -1,0 +1,132 @@
+\chapter{Pilot Computations}\label{ch:pilot}
+\first{P}{roposals} often promise a solver. To test whether the central question can be answered with modest means, a small solver was written for this one and run on five problems. This chapter reports what it found. The results are preliminary: they come from one code, on grids that are coarse by production standards, and they have not been reviewed. They are included because they establish feasibility, because they sharpened the hypotheses, and because two of them were not expected.
+
+\section{The Pilot Solver}\label{sec:pilotcost}
+The pilot implements the method of Chapter~\ref{ch:num} in a single short C++ program: MUSCL, WENO5-JS, WENO5-Z and TENO5 reconstruction; the HLLC flux, with the HLLE hybrid where stated; third-order Runge--Kutta integration; structured curvilinear grids; laminar viscous terms on Cartesian stretched grids; and first-order reversion as the positivity device. One flux is evaluated per face, except where the transverse correction is tested.
+
+Cost was measured on one core of a shared virtual machine with the double Mach reflection at 60 cells per unit length: $6.7$, $4.4$, $3.5$ and $3.4$ million cell-stage updates per second for MUSCL, WENO-JS, WENO-Z and TENO. The cost ratio to MUSCL is therefore $R=1.9$ for WENO-Z and $2.0$ for TENO. That is far below the factor of about six reported in \cite{Greenough2004}. The difference is one of implementation: here both reconstructions share the same flux, integrator and data structures. Costs quoted below are operation counts divided by these rates, so that they are not contaminated by other load on the machine.
+
+\section{Smooth Flow: What Order Is Really Achieved}\label{sec:vortex}
+\subsection{Linear advection}
+A wave with smooth critical points, $\sin(\pi x-\sin(\pi x)/\pi)$, was advected once round a periodic domain. All schemes behave as designed (Table~\ref{tab:adv}). TENO is identical to the linear fifth-order scheme to three digits from 20 cells upward.
+
+\begin{table}[!htbp]\centering\caption{Linear advection with critical points: $L^1$ error and observed order}\label{tab:adv}\small
+\begin{tabular}{@{}rcccccccc@{}}\toprule
+&\multicolumn{2}{c}{MUSCL}&\multicolumn{2}{c}{WENO5-JS}&\multicolumn{2}{c}{WENO5-Z}&\multicolumn{2}{c}{TENO5}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
+cells&error&order&error&order&error&order&error&order\\\midrule
+40&2.35e$-$2&1.64&3.57e$-$4&3.78&6.46e$-$5&4.54&7.26e$-$5&4.82\\
+80&6.53e$-$3&1.85&1.69e$-$5&4.40&2.23e$-$6&4.85&2.33e$-$6&4.96\\
+160&1.65e$-$3&1.98&7.42e$-$7&4.51&7.23e$-$8&4.95&7.32e$-$8&4.99\\
+320&4.13e$-$4&2.00&2.54e$-$8&4.87&2.28e$-$9&4.98&2.29e$-$9&5.00\\\bottomrule\end{tabular}\end{table}
+
+\subsection{Isentropic vortex}
+The nonlinear, two-dimensional test tells a different story (Table~\ref{tab:vortex}). With one flux per face, the observed order of WENO-Z falls from 3.6 to 2.0 as the grid is refined, exactly as equation~\eqref{eq:quaderr} predicts. With the transverse correction TENO recovers an order between 4.4 and 4.9 on the finer grids. The ``fifth-order finite-volume scheme'' with one flux per face is a second-order scheme with a small error constant.
+
+\begin{table}[!htbp]\centering\caption[Isentropic vortex: error and observed order]{Isentropic vortex after one period: $L^1$ density error and observed order, with one flux per face and with the transverse correction. Initial data and errors are true cell averages.}\label{tab:vortex}\small
+\begin{tabular}{@{}rcccccccccc@{}}\toprule
+&\multicolumn{2}{c}{MUSCL}&\multicolumn{2}{c}{WENO5-Z}&\multicolumn{2}{c}{TENO5}&\multicolumn{2}{c}{WENO5-Z corr.}&\multicolumn{2}{c}{TENO5 corr.}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-9}\cmidrule(l){10-11}
+$N$&error&order&error&order&error&order&error&order&error&order\\\midrule
+20&1.74e$-$2&--&5.30e$-$3&--&3.17e$-$3&--&4.88e$-$3&--&2.73e$-$3&--\\
+40&6.16e$-$3&1.50&4.31e$-$4&3.62&4.46e$-$4&2.83&3.05e$-$4&4.00&3.27e$-$4&3.06\\
+80&1.21e$-$3&2.35&6.42e$-$5&2.75&5.35e$-$5&3.06&2.42e$-$5&3.66&1.59e$-$5&4.37\\
+160&2.57e$-$4&2.23&1.66e$-$5&1.95&1.25e$-$5&2.09&5.27e$-$6&2.20&5.28e$-$7&4.91\\\bottomrule\end{tabular}\end{table}
+
+WENO-Z does not recover so fully. Its corrected order is 4.0 and 3.7 on the coarser grids but only 2.2 on the finest. Everything but the weights is shared with TENO, so the cause lies in the nonlinear weights, and further tests traced it to the small constant $\varepsilon$ in them. Replacing the fixed $10^{-40}$ by $h^4$, with $h$ the cell size, cut the finest-grid error from $5.3\times10^{-6}$ to $5.4\times10^{-7}$ and restored an order of 4.8. This agrees with analysis showing that an $\varepsilon$ scaled with the grid keeps the design order \cite{DonBorges2013,Shen2020}. The shocked results did not change: shock--entropy and blast-wave errors moved by 0.1\% or less, and the coarse-grid separation length of Section~\ref{sec:pilotsbli} was 0.445 either way. The tables keep the original constant. Two points remain for WP1: why the fixed value fails only on the finest grid, and the periodic domain, which is smaller than recommended for this test \cite{Spiegel2015}.
+
+The small error constant of the uncorrected form is still worth having. At 160 cells the uncorrected WENO-Z error is still about 15 times smaller than that of MUSCL. The lesson is about language and expectation, not about usefulness.
+
+\section{One-Dimensional Shocked Flow}
+Once shocks appear, every scheme converges at close to first order (Table~\ref{tab:sod}), in agreement with \cite{Casper1998} and \cite{Greenough2004}. What remains is the constant (Figure~\ref{fig:so}). For the blast waves at 400 cells the ratio of MUSCL to WENO-Z error is 2.0. The break-even threshold \eqref{eq:be} in one dimension is 1.4 at $R=2$ and 2.4 at $R=6$. The same error ratio therefore means that high order pays in this code and does not pay in one with a cost ratio of six. For the shock--entropy wave at 400 cells the ratio is 3.6, and high order pays in both. This reconciles the present result with the earlier study without either being wrong, and shows why the cost ratio must accompany any such claim.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.98\linewidth]{shuosher}
+\caption[Shock--entropy wave interaction]{Shock--entropy wave interaction at $t=1.8$ on 200 cells. Right: detail of the wave train behind the shock. MUSCL loses most of it.}\label{fig:so}\end{figure}
+
+\begin{table}[!htbp]\centering\caption[One-dimensional shocked flow: errors and orders]{One-dimensional shocked flow: $L^1$ density error against a 3200-cell reference, and observed order between successive grids}\label{tab:sod}\small
+\begin{tabular}{@{}lccccc@{\hspace{1.5em}}ccccc@{}}\toprule
+&\multicolumn{5}{c}{shock--entropy wave}&\multicolumn{5}{c}{interacting blast waves}\\\cmidrule(r{1.5em}){2-6}\cmidrule(l){7-11}
+&200&400&800&\multicolumn{2}{c}{orders}&200&400&800&\multicolumn{2}{c}{orders}\\\midrule
+MUSCL&.0779&.0590&.0263&0.40&1.17&.181&.115&.0627&0.65&0.88\\
+WENO5-JS&.0645&.0207&.0076&1.64&1.44&.123&.0674&.0335&0.87&1.01\\
+WENO5-Z&.0475&.0166&.0068&1.51&1.29&.111&.0585&.0281&0.93&1.06\\
+TENO5&.0412&.0135&.0057&1.61&1.26&.099&.0521&.0255&0.92&1.03\\\bottomrule\end{tabular}\end{table}
+
+Varying the TENO cut-off from $10^{-3}$ to $10^{-7}$ changed the shock--entropy error at 200 cells only between 0.040 and 0.043.
+
+\section{Double Mach Reflection}
+Figure~\ref{fig:dmr} shows the familiar argument for high order: at equal grid the slip line and wall jet carry far more detail. Figure~\ref{fig:dmrcost} gives the fairer view. At 120 cells per unit length TENO reduces the error by a factor of 1.7 relative to MUSCL. At equal cost, with MUSCL on 150 cells per unit length, the advantage shrinks to a factor of 1.3 (0.050 against 0.039), and to 1.2 for WENO-Z.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.58\linewidth]{dmr}
+\caption[Double Mach reflection: density]{Double Mach reflection of a Mach 10 shock at $t=0.2$: density and contours near the triple points, 240 cells per unit length, identical flux and sensor. The slip line below the main triple point is smooth with MUSCL, begins to roll up with WENO-Z and is broken into fine vortices with TENO.}\label{fig:dmr}\end{figure}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.96\linewidth]{dmrcost}
+\caption[Double Mach reflection: error at equal grid and equal cost]{Double Mach reflection: $L^1$ density error over $0<x<3$ against cells per unit length (left) and against cost (right). The reference is the mean of the three finest solutions, which differ from it by 0.013 to 0.022.}\label{fig:dmrcost}\end{figure}
+
+Two cautions apply. The reference solutions disagree among themselves by an amount comparable to that remaining advantage, so on this evidence it is suggestive, not established. And the fine vortices are not converged: in inviscid flow the slip line has no smallest scale, so more vortices means less dissipation, not necessarily more truth. TENO also triggered first-order reversion on about $5\times10^{-5}$ of face reconstructions, against $10^{-8}$ for WENO-Z, a reminder that its lower dissipation has a price in robustness.
+
+\FloatBarrier
+\section{Inviscid Canonical Inlet}
+The inlet of Chapter~\ref{ch:geom} was started from uniform flow at Mach 6 and run for ten time units. It started without assistance, as the Kantrowitz limit predicts, and both ramp shocks met at the lip (Figure~\ref{fig:inletpilot}). Mean ramp pressures are within 0.25\% of the exact values for both schemes (Table~\ref{tab:inlet}). Captured mass flow is 99.5\% of the ideal, the deficit being due to the finite width of the captured shocks at the lip.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.98\linewidth]{inlet}
+\caption[Canonical inlet at Mach 6: pilot solution]{Canonical inlet at $\Minf=6$, inviscid, $600\times64$ cells. Top: static pressure (logarithmic scale). Centre: Mach number, WENO-Z. Bottom: wall pressure for MUSCL and WENO-Z; bars show the exact oblique-shock values on the ramps.}\label{fig:inletpilot}\end{figure}
+
+\begin{table}[!htbp]\centering\caption{Canonical inlet at Mach 6: pilot results}\label{tab:inlet}\small
+\begin{tabular}{@{}lccc@{}}\toprule&exact&MUSCL&WENO5-Z\\\midrule
+ramp 1, $p/p_\infty$&3.278&3.271&3.279\\ramp 2, $p/p_\infty$&7.128&7.135&7.140\\mass capture ratio&1&0.994&0.995\\
+total-pressure recovery at $x/H=25$&--&0.432&0.432\\mean Mach number at $x/H=25$&--&3.23&3.23\\mean $p/p_\infty$ at $x/H=25$&--&13.2&13.2\\
+cowl-shock impingement, $x/H$&--&17.9&17.9\\\bottomrule\end{tabular}\end{table}
+
+The first unexpected result is how little the schemes differ. Recovery, mean Mach number, mean pressure and the positions of three successive reflections agree to the digits shown. The only visible difference is that MUSCL, which limits primitive variables rather than characteristic ones, overshoots at the reflections. For a flow made of strong shocks and expansions without viscosity, order buys almost nothing in the integral quantities, and the cheaper scheme is the better choice.
+
+The case also corrected a design estimate. Expansion at the shoulder lowers the mean pressure in the isolator to about 13 times the free-stream value, well below the 29 found immediately behind the cowl shock. The back-pressure range of Section~\ref{sec:pbrange} is based on this computed state.
+
+\section{Laminar Shock/Boundary-Layer Interaction}\label{sec:pilotsbli}
+A shock with wave angle $32.6^\circ$ strikes a laminar boundary layer at Mach 2 and Reynolds number $2.96\times10^5$, giving an overall pressure ratio of 1.40. The conditions lie in the range studied by Hakkinen and co-workers \cite{Hakkinen1959} and Katzer \cite{Katzer1989}. Three grids of $100\times60$, $140\times84$ and $200\times120$ cells were used, with first-cell heights from $2.0\times10^{-3}$ to $1.0\times10^{-3}$ of the plate length. Runs were continued to 20 time units; between 20 and 35 the coarse-grid separation length changed by less than 0.5\%. Ahead of the interaction skin friction follows the Blasius law (Figure~\ref{fig:sbli}).
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.86\linewidth]{sbli}
+\caption[Laminar shock/boundary-layer interaction]{Impinging shock on a laminar boundary layer, $M=2$, $\mathrm{Re}=2.96\times10^5$, overall pressure ratio 1.4. Top: static pressure, TENO on $200\times120$ cells; the white line is the locus $u=0$ enclosing the bubble (vertical scale stretched). Bottom: skin friction on the coarsest and finest grids.}\label{fig:sbli}\end{figure}
+
+This is the second unexpected result, at least in size. On the coarsest grid MUSCL underpredicts the bubble by about a fifth, TENO by about 7\% (Table~\ref{tab:sbli}, Figure~\ref{fig:sblicost}). The mechanism is that anticipated in Chapter~\ref{ch:math}: dissipation thickens the separating layer, and the bubble shortens as if the Reynolds number were lower. The TENO separation \emph{point} is in place already on the coarsest grid; MUSCL is still moving on the finest.
+
+\begin{table}[!htbp]\centering\caption[Laminar interaction: separation length]{Laminar interaction: separation point, reattachment point and separation length, in units of the plate length to inviscid impingement}\label{tab:sbli}\small
+\begin{tabular}{@{}llcccc@{}}\toprule
+&grid&separation&reattachment&$\Lsep$&cost (core-s)\\\midrule
+MUSCL&$100\times60$&0.844&1.217&0.373&82\\&$140\times84$&0.818&1.251&0.433&227\\&$200\times120$&0.805&1.269&0.464&671\\\addlinespace
+WENO5-Z&$100\times60$&0.803&1.245&0.442&195\\&$140\times84$&0.803&1.261&0.458&520\\\addlinespace
+TENO5&$100\times60$&0.798&1.250&0.452&183\\&$140\times84$&0.798&1.268&0.470&519\\&$200\times120$&0.800&1.273&0.474&1487\\\bottomrule\end{tabular}\end{table}
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.88\linewidth]{sblicost}
+\caption[Separation length against cell size and cost]{Separation length against relative cell size (left) and against cost (right). All schemes approach their limits from below; TENO on the coarsest grid is closer than MUSCL on a grid of twice as many cells.}\label{fig:sblicost}\end{figure}
+
+Extrapolating by \eqref{eq:gci} gives 0.494 from the MUSCL sequence (observed order 2.0) and 0.474 from TENO. Following the rule of Chapter~\ref{ch:cost}, the reference is their mean, $0.484\pm0.010$. Then:
+\begin{itemize}
+\item at equal grid ($100\times60$) the MUSCL error is 3.4 times that of TENO;
+\item at equal cost (183 core-seconds) it is 2.0 times, and lies between 1.7 and 2.4 whichever limit is adopted as reference;
+\item at 519 core-seconds the factor is again 2.0, with a lower bound of 1.6;
+\item for WENO-Z the equal-cost factor is only 1.4 at the lower cost and close to 1 at the higher.
+\end{itemize}
+TENO reconstruction therefore pays here, and the conclusion survives the uncertainty in the reference. WENO-Z, with the same stencil and formal order, does not clearly pay. The gain comes from a smooth shear layer that TENO treats with its full linear weights, so that ``order'' is too coarse a label: what matters is the dissipation actually applied where the answer is decided.
+
+The disagreement of 4\% between the two extrapolated limits is itself informative. Neither sequence is yet asymptotic, and without a second scheme that would not have been apparent. It supports the rule that a reference should never rest on one scheme.
+
+Table~\ref{tab:sblilit} sets the result beside published values for the same case. The separation point agrees with two earlier two-dimensional computations. The bubble is 10 to 20\% longer than theirs and, like theirs, clearly longer than the measured one. Side walls and the probe in the experiment have been suggested as reasons for the measured value \cite{Wasistho1997}. The earlier grids are coarse, and refinement usually lengthens a bubble, but that has not been shown to explain the difference. The factors quoted above therefore measure distance from the limit of this code and this model, not from experiment.
+
+\begin{table}[!htbp]\centering\caption[Laminar interaction: comparison with published values]{Laminar interaction at $M=2$, $\mathrm{Re}=2.96\times10^5$, pressure ratio 1.40: comparison with published values, in plate lengths to impingement. Literature values were read from plots, to about $\pm0.02$ for the computations.}\label{tab:sblilit}\small
+\begin{tabular}{@{}llccc@{}}\toprule\thd{Source}&\thd{Type}&separation&reattachment&$\Lsep$\\\midrule
+Pilot, extrapolated&computed&0.80&1.27&0.47--0.49\\
+Katzer \cite{Katzer1989}, as replotted in \cite{Wasistho1997}&computed&0.79&1.22&0.43\\
+Wasistho \cite{Wasistho1997}&computed&0.79--0.81&1.20--1.22&0.41\\
+Hakkinen et al.\ \cite{Hakkinen1959}&measured&0.86 (0.80--0.87)&1.13 (1.10--1.18)&0.26 (0.25--0.36)\\\bottomrule\end{tabular}\end{table}
+
+\section{Lessons for the Main Study}
+\begin{enumerate}
+\item \textbf{The question has more than one answer.} At equal cost, high order made no useful difference to the inviscid inlet, gave a marginal gain for the double Mach reflection, and halved the error in separation length with TENO but not with WENO-Z. A single verdict on ``high order for hypersonics'' would have been wrong.
+\item \textbf{The cost ratio is decisive and code-dependent.}
+\item \textbf{Convergence in time must be checked with the same care as convergence in space.} At 9 time units the coarse-grid TENO bubble was 8\% shorter than at 20. Comparing schemes too early would have understated the difference between them.
+\item \textbf{The high-order runs do not converge to a steady residual.} The TENO density residual stalls while the bubble is steady to a fraction of a per cent. For WENO the usual cause is a slight post-shock oscillation \cite{ZhangZhuShu2019}; whether the TENO cut-off adds to it is to be tested in WP1. A second-order solver stalled in a different way on a Mach 6 bow shock (Section~\ref{sec:prior}), so the behaviour is not peculiar to high order.
+\item \textbf{The programme is affordable.} Every result in this chapter was obtained in a few hours on two virtual cores.
+\end{enumerate}
+
+\begin{keybox}{Summary: Pilot Findings}
+In one code, with only the reconstruction changed: smooth-flow order drops to two in nonlinear two-dimensional flow with one flux per face; every scheme is close to first order behind shocks; and at equal cost the benefit of fifth-order reconstruction ranges from nil (inviscid inlet) to a halving of the error (laminar separation length, TENO only). The benefit appears where a smooth shear layer, not the shock itself, controls the answer.
+\end{keybox}

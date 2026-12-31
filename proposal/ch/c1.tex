@@ -1,0 +1,97 @@
+\chapter{Introduction}
+\section{Motivation}
+\first{A}{n air-breathing} hypersonic engine has no compressor. The air that enters a scramjet is slowed, heated and pressurised entirely by shock waves, and it leaves the compression system still supersonic. Two or three oblique shocks from the forebody ramps, one from the cowl lip and a train of reflections in the duct behind it do the work that rotating machinery does in a turbojet. The engine therefore inherits every property of those shocks: where they stand, how strongly they meet, whether they separate the boundary layer beneath them, and how they move when the combustor pushes back (Figure~\ref{fig:inlet}).
+
+Flight has shown that the principle works. NASA's X-43A reached Mach 6.8 in March 2004 and Mach 9.6 in November 2004 under scramjet power \cite{NASAX43}; the HyShot programme compared supersonic-combustion flight data with computation \cite{Boyce2003}; and the X-51A extended powered flight from seconds to minutes \cite{SpaceX51}. Ground testing continues to lengthen run times. In January 2026 the Defence Research and Development Laboratory in Hyderabad reported a run of more than twelve minutes on a full-scale, actively cooled scramjet engine \cite{AIR2026}. What limits such engines is often not whether they burn but whether the compression system stays \emph{started}. If the pressure rise in the combustor exceeds what the shock system can support, the shocks are driven upstream and out of the inlet, mass capture collapses and thrust is lost. This is \emph{unstart}, and two review articles are devoted to its mechanisms, detection and control \cite{Chang2017,ImDo2018}.
+
+The component that protects the inlet is the isolator, a duct of nearly constant area between the inlet throat and the combustor. It contains a \emph{shock train}, a sequence of shocks interacting with the wall boundary layers, across which the pressure rises from the inlet value to the combustor value \cite{Matsuo1999,Gnani2016}. An isolator that is too short unstarts; one that is too long adds weight, friction and heat load. Its length is set by predicting how far upstream the shock train will reach at a given back-pressure, and this prediction is unforgiving. In a Mach 2.5 isolator studied computationally at NASA Langley, raising the back-pressure by about nine per cent moved the shock train by 8.6 duct heights, and changing only the turbulence model moved it by at least six \cite{Baurle2013}.
+
+Computational fluid dynamics (CFD) carries much of this design burden, and most of it is done with second-order finite-volume schemes. Over thirty years a family of higher-order shock-capturing schemes has grown up beside them: weighted essentially non-oscillatory (WENO) reconstructions \cite{JiangShu1996,Borges2008} and, more recently, targeted ENO (TENO) reconstructions \cite{Fu2016,Fu2023}. These resolve shear layers, vortices and acoustic waves with far less numerical dissipation. It is natural to expect them to predict shock interactions better as well, and the expectation is often stated as fact. This proposal treats it as a question.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[scale=.585]
+\fill[navy!4] (-1.2,0) rectangle (25.4,5.7);
+\fill[wall] (0,0)--(8.369,1.326)--(15.308,3.315)--(25.4,3.315)--(25.4,-.35)--(0,-.35)--cycle;
+\fill[wall] (14.437,4.315)--(25.4,4.315)--(25.4,4.75)--(16.4,4.75)--cycle;
+\draw[shk] (0,0)--(14.437,4.315);\draw[shk] (8.369,1.326)--(14.437,4.315);
+\draw[shk] (14.437,4.315)--(18.05,3.315)--(21.3,4.315)--(24.6,3.315);
+\foreach \a in {30,24,18,12,7} \draw[exp] (15.308,3.315)--++(\a:{min(1/sin(\a),2.3)});
+\fill[gold,opacity=.75] (17.4,3.315) .. controls (17.8,3.52) and (18.2,3.52) .. (18.75,3.315)--cycle;
+\fill[gold,opacity=.75] (20.7,4.315) .. controls (21.1,4.1) and (21.5,4.1) .. (22,4.315)--cycle;
+\foreach \y in {1.1,2.1,3.1,4.1,5.1} \draw[->,navy,line width=.7pt] (-1.1,\y)--(.4,\y);
+\node[lab,navy,anchor=west] at (.6,5.1) {$\Minf>5$};
+\node[lab] at (5.6,.2) {ramp 1};\node[lab] at (11.2,.95) {ramp 2};\node[lab,brick,rotate=16.6] at (5.2,2.05) {ramp shocks};
+\draw[mid] (14.3,4.45)--(12.2,5.2) node[lab,left,black]{cowl lip: shock--shock interaction};
+\draw[mid] (18.1,3.25)--(18.6,2.45) node[lab,below,black,align=center]{shock/boundary-layer\\interaction};
+\draw[mid] (15.35,3.2)--(14.7,1.35) node[lab,below,black]{shoulder expansion};
+\draw[<->,mid] (15.4,5.05)--(25.3,5.05) node[midway,above,lab,black]{isolator: shock train};
+\draw[<-,plum,line width=1.4pt] (24.6,3.82)--(26.1,3.82);\node[lab,plum] at (22.9,.75) {back-pressure $\pb$};\draw[plum,line width=.4pt](23.6,1.1)--(25.3,3.7);
+\end{tikzpicture}
+\caption[The compression system: inlet, cowl lip and isolator]{The compression system studied in this proposal, drawn to scale for the canonical geometry of Chapter~\ref{ch:geom} (length unit: isolator height). Ramp shocks (red) meet at the cowl lip; the cowl shock reflects down the isolator, crossing the shoulder expansion (green) and separating the wall boundary layers (gold, schematic). Combustor back-pressure acts from the right.}
+\label{fig:inlet}\end{figure}
+
+\section{The Opportunity: Does Order Pay Where Shocks Interact?}
+There are good reasons on both sides.
+
+\textbf{In favour of high order.} Shock interactions generate exactly the structures that low-order schemes smear. A triple point sheds a slip line; a type IV interaction sends a thin supersonic jet at the cowl lip; a separated boundary layer is bounded by a free shear layer whose growth sets the length of the bubble. All of these are smooth or only weakly discontinuous, and all are damped by numerical dissipation.
+
+\textbf{Against it.} A captured shock is a first-order object. Casper and Carpenter showed that a fourth-order scheme delivers only first-order results downstream of an unsteady shock interaction \cite{Casper1998}. Greenough and Rider compared a fifth-order WENO method with a second-order piecewise-linear Godunov method on one-dimensional problems and found that, once shocks were present, both converged at roughly first order; because the WENO method cost about six times more per cell, the \emph{second-order} method gave the lower error at every fixed computing time they tested \cite{Greenough2004}. Zhang, Zhang and Shu found that the simplest multidimensional finite-volume form of WENO is formally only second-order accurate for nonlinear systems \cite{Zhang2011}. And at hypersonic Mach numbers, fifth-order reconstruction can be \emph{less} stable at strong shocks than second-order reconstruction \cite{Ren2023b}.
+
+The fair comparison, then, is not at equal grid, where the more expensive scheme starts with an advantage, but at \emph{equal cost}. And the fair quantity to compare is not an error norm on a density field but the number that a propulsion engineer would use: separation length, peak heat flux, shock-train position, back-pressure at unstart. The literature reviewed in Chapter~\ref{ch:lit} contains one-dimensional equal-cost studies, and it contains high-order simulations of shock trains. Order has also been varied in hypersonic external flow, with conflicting results. We have found no study that joins these threads for hypersonic internal flow.
+
+\needspace{16\baselineskip}\section{Problem Statement}
+\begin{keybox}{Problem Statement}
+Shock interactions in hypersonic inlets and isolators are predicted mostly with second-order finite-volume schemes, while higher-order WENO and TENO schemes are widely recommended on the strength of their performance on smooth or weakly shocked flows. It is not known, for the quantities that govern propulsion performance and operability, whether raising the reconstruction order reduces the error \emph{at equal computational cost}, how that answer changes with interaction strength, or at what point discretisation error is overtaken by modelling error so that the question ceases to matter.
+\end{keybox}
+
+Two features of this statement deserve emphasis. First, the project does not propose a new scheme. MUSCL, WENO-Z and TENO reconstructions are standard and documented; the contribution lies in the comparison, its rules, and the quantities compared. Second, the result is not presumed. The pilot computations in Chapter~\ref{ch:pilot} already show one interaction in which one fifth-order scheme halves the error at equal cost while another barely pays, and a second interaction in which neither makes a useful difference, and the project is designed so that either finding is publishable.
+
+\section{Research Questions}
+\begin{keybox}{Central Research Question}
+For shock interactions in hypersonic propulsion flows, when does higher-order shock-capturing reconstruction give more accurate predictions of separation, heating, shock-train position and unstart limit than a second-order scheme of equal computational cost, and what controls the answer?
+\end{keybox}
+This question is decomposed into five subsidiary questions, each answerable by a specific set of computations.
+
+\begin{rques} How do observed convergence order and error constant differ between second-order MUSCL and fifth-order WENO-Z and TENO reconstruction for shock-interaction quantities of interest, as distinct from smooth-flow norms?\end{rques}
+\begin{rques} At equal computational cost, which reconstruction gives the smaller error in separation length and peak wall heat flux for impinging-shock and compression-corner interactions, and how does the answer vary with shock strength from attached flow to large separation?\end{rques}
+\begin{rques} In a back-pressured isolator, does reconstruction order alter the \emph{position} of the shock train, its internal \emph{structure}, or both; and by how much does it shift the critical back-pressure at which the inlet unstarts?\end{rques}
+\begin{rques} How do the shock-dependent parts of the method (Riemann flux, shock sensor, TENO cut-off and positivity limiter) compare in influence with the nominal order of the reconstruction?\end{rques}
+\begin{rques} How large are these numerical effects beside the modelling effects of thermally perfect gas behaviour, wall temperature and the two-dimensional assumption?\end{rques}
+
+\section{Aims and Objectives}
+\begin{list}{}{\leftmargin=6.6em\labelwidth=6.1em\labelsep=.5em\itemsep=6pt\def\makelabel#1{\hfill\textsc{#1}}}
+\item[Objective 1.] \textbf{Mathematical modelling.} Formulate the compressible Euler and Navier--Stokes equations for calorically and thermally perfect gases; assemble the exact shock relations, reflection criteria and inlet-starting limits that serve as references.
+\item[Objective 2.] \textbf{Higher-order numerical method.} Implement, in one code, second-order MUSCL and fifth-order WENO-Z and TENO finite-volume reconstruction in characteristic variables, with identical fluxes, time integration, limiters and boundary treatment, so that reconstruction is the only factor that changes.
+\item[Objective 3.] \textbf{Shock-interaction benchmarks.} Compute shock reflection, shock--shock interference and shock/boundary-layer interaction cases with exact, experimental or grid-converged references, and quantify error in the quantities of interest.
+\item[Objective 4.] \textbf{Inlet--isolator study.} Compute a self-consistent two-dimensional inlet--isolator over Mach number and back-pressure, separate shock-train position from structure, and bracket the unstart limit for each scheme.
+\item[Objective 5.] \textbf{Accuracy per unit cost.} Measure the cost of each scheme, construct error--cost curves, and determine the break-even conditions under which order pays.
+\end{list}
+
+\section{Expected Contributions}
+In order of confidence, the project is expected to deliver the following.
+\begin{enumerate}
+\item \textbf{A verified open-source solver} in which reconstruction order can be changed with every other component held fixed, together with its verification record.
+\item \textbf{An equal-cost comparison protocol} for shock-dominated flow, with a closed-form break-even criterion (Section~\ref{sec:breakeven}) that converts a cost ratio into the error reduction a scheme must achieve to be worthwhile.
+\item \textbf{Error--cost maps} for separation length, peak heat flux and shock-train position across interaction strengths, with stated uncertainty.
+\item \textbf{A position--structure decomposition} of shock-train error, separating what a scheme does to the location of the train from what it does to its internal form.
+\item \textbf{A ranked error budget} placing discretisation, flux, sensor, gas-model and dimensionality effects on one scale.
+\item \textbf{A self-consistent canonical inlet geometry} for code comparison, with its shock-on-lip and self-starting conditions derived in closed form.
+\end{enumerate}
+
+\section{Scope and Delimitations}
+The work is organised in three levels, summarised in Table~\ref{tab:levels}. The scope is constrained so that each claim can be checked against a reference that does not depend on the scheme under test.
+
+\begin{table}[!htbp]\centering\caption{Three-level structure of the research programme}\label{tab:levels}\small
+\begin{tabularx}{\linewidth}{@{}L{2.5cm}YL{5.2cm}@{}}\toprule
+\thd{Level}&\thd{Scope}&\thd{Exit criterion}\\\midrule
+Foundational&Two-dimensional Euler equations; MUSCL, WENO-Z and TENO; smooth, Riemann and double-Mach-reflection tests&Design order on smooth flow, including the nonlinear vortex; exact Riemann solutions reproduced; conservation to round-off\\\addlinespace
+Advanced&Laminar Navier--Stokes; impinging-shock and compression-corner interactions; inlet--isolator at $\Minf=5$--$8$; equal-cost analysis&Separation length with stated grid-convergence uncertainty; error--cost curves for every quantity of interest\\\addlinespace
+Research extension&Back-pressure sweeps and unstart bracketing; thermally perfect gas; RANS closure; GPU kernels; selected span-periodic runs&Unstart limit bracketed for each scheme; ranked error budget completed\\\bottomrule
+\end{tabularx}\end{table}
+
+The following lie \emph{outside} the initial scope: combustion, fuel injection and finite-rate chemistry; wall-resolved large-eddy or direct simulation of turbulent shock trains; ablation and conjugate heat transfer; and vehicle-specific design. Two exclusions carry known costs. The first is dimensionality: sidewalls roughly double shock-train length in at least one scale-resolving study \cite{Gillespie2023}, and laminar separated flow over a ramp becomes three-dimensional beyond a critical angle \cite{Hao2021}. Two-dimensional results are therefore offered as \emph{relative} comparisons between schemes, not as absolute predictions of a real engine. The second is turbulence: real isolators are turbulent, and the turbulence model can matter more than the scheme \cite{Baurle2013}. Research Question~5 exists to put that on a measured footing.
+
+\enlargethispage{4\baselineskip}This proposal is a companion to an earlier one on the differential geometry of captured shocks \cite{Varma2026}. That work asks how faithfully a scheme draws a single shock; this one asks what follows when several shocks and a boundary layer meet. Section~\ref{sec:prior} sets out what is carried over from its first test case.
+
+\section{Structure of the Proposal}
+Chapter~\ref{ch:lit} reviews the literature, summarises earlier work by the author and identifies the gap. Chapter~\ref{ch:math} sets out the governing equations and analytic references. Chapter~\ref{ch:num} specifies the numerical method. Chapter~\ref{ch:geom} derives the canonical inlet--isolator configuration and its operating limits. Chapter~\ref{ch:cost} defines the quantities of interest and the equal-cost framework. Chapter~\ref{ch:pilot} reports pilot computations carried out for this proposal. Chapter~\ref{ch:vv} gives the test hierarchy and experimental design, Chapter~\ref{ch:hpc} the implementation, Chapter~\ref{ch:hyp} the hypotheses and risks, and Chapter~\ref{ch:plan} the work plan. Chapter~\ref{ch:concl} concludes.

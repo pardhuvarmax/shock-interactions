@@ -1,0 +1,89 @@
+\chapter{Mathematical Formulation}\label{ch:math}
+\first{T}{his chapter} sets out the mathematical model: the compressible Navier--Stokes equations and their inviscid limit, the thermodynamic closures, the exact shock relations, the criteria that govern shock reflection, and the scaling that marks the limit of two-dimensional laminar flow. Relations that serve later as references for validation are identified as such.
+
+\section{Governing Equations}
+\subsection{Conservative form}
+In two space dimensions the conservation of mass, momentum and total energy is written
+\begin{equation}\frac{\partial\bU}{\partial t}+\frac{\partial(\bF-\bF_v)}{\partial x}+\frac{\partial(\bG-\bG_v)}{\partial y}=\bm 0,\label{eq:ns}\end{equation}
+with conserved variables and inviscid fluxes
+\begin{equation}\bU=\begin{pmatrix}\rho\\\rho u\\\rho v\\E\end{pmatrix},\quad\bF=\begin{pmatrix}\rho u\\\rho u^2+p\\\rho uv\\u(E+p)\end{pmatrix},\quad\bG=\begin{pmatrix}\rho v\\\rho uv\\\rho v^2+p\\v(E+p)\end{pmatrix}.\end{equation}
+Here $\rho$ is density, $\bu=(u,v)$ velocity, $p$ pressure and $E=\rho e+\tfrac12\rho|\bu|^2$ total energy per unit volume. Setting the viscous fluxes to zero gives the Euler equations used in the verification cases. The viscous fluxes are
+\begin{equation}\bF_v=\begin{pmatrix}0\\\tau_{xx}\\\tau_{xy}\\u\tau_{xx}+v\tau_{xy}-q_x\end{pmatrix},\qquad\bG_v=\begin{pmatrix}0\\\tau_{xy}\\\tau_{yy}\\u\tau_{xy}+v\tau_{yy}-q_y\end{pmatrix},\end{equation}
+with, for a Newtonian fluid under Stokes' hypothesis,
+\begin{equation}\tau_{ij}=\mu\left(\frac{\partial u_i}{\partial x_j}+\frac{\partial u_j}{\partial x_i}-\frac23\delta_{ij}\nabla\cdot\bu\right),\qquad q_j=-k\frac{\partial T}{\partial x_j}.\end{equation}
+Viscosity follows Sutherland's law,
+\begin{equation}\mu(T)=\mu_{\mathrm{ref}}\left(\frac{T}{T_{\mathrm{ref}}}\right)^{3/2}\frac{T_{\mathrm{ref}}+S}{T+S},\qquad S=110.4\ \mathrm{K},\end{equation}
+and conductivity follows from a constant Prandtl number $\mathrm{Pr}=0.72$.
+
+\subsection{Hyperbolic structure}
+In a direction $\bn=(n_x,n_y)$ the inviscid flux Jacobian $\partial(\bF n_x+\bG n_y)/\partial\bU$ has eigenvalues $u_n-a$, $u_n$, $u_n$, $u_n+a$, with $u_n=\bu\cdot\bn$ and $a$ the speed of sound. The outer pair are nonlinear acoustic waves, which steepen into shocks. The repeated eigenvalue carries entropy and shear, which are linearly degenerate: a contact or a slip line never steepens, so once a scheme has smeared it nothing sharpens it again. This asymmetry is the root of the question posed here. Shocks repair themselves; shear layers do not.
+
+The eigenvector matrices, needed for characteristic reconstruction, are listed in Appendix~\ref{app:eig}.
+
+\subsection{Non-dimensionalisation}
+Lengths are scaled by the isolator height $H$ for inlet cases and by the plate length to impingement for boundary-layer cases; velocities by the free-stream speed of sound $a_\infty$; density by $\rho_\infty$; pressure by $\rho_\infty a_\infty^2$. The free stream is then $\rho=1$, $p=1/\gamma$, $|\bu|=\Minf$, and Reynolds number enters only through the viscous fluxes.
+
+\section{Thermodynamic Closure}\label{sec:tpg}
+\subsection{Calorically perfect gas}
+The baseline closure is $p=(\gamma-1)\left(E-\tfrac12\rho|\bu|^2\right)$ with $a^2=\gamma p/\rho$ and $\gamma=1.4$.
+
+\subsection{Thermally perfect gas}
+The first refinement lets specific heats vary with temperature while composition stays frozen. For this proposal vibrational energy is represented by harmonic oscillators in equilibrium with translation,
+\begin{equation}h(T)=\sum_{s\in\{\mathrm{N_2},\mathrm{O_2}\}}Y_sR_s\left[\frac72T+\frac{\Theta_s}{\exp(\Theta_s/T)-1}\right],\qquad\Theta_{\mathrm{N_2}}=3393\ \mathrm K,\ \Theta_{\mathrm{O_2}}=2273\ \mathrm K,\label{eq:tpg}\end{equation}
+with mass fractions 0.767 and 0.233. Pressure still obeys $p=\rho RT$, so the change to the solver is confined to the conversion between internal energy and temperature, which becomes a scalar Newton iteration, and to the use of the local $\gamma(T)$ in the sound speed. In production, equation~\eqref{eq:tpg} is replaced by standard polynomial fits.
+
+\subsection{Where the refinement matters}
+Figure~\ref{fig:tpg} and Table~\ref{tab:tpg} compare the two closures for a normal shock at a free-stream temperature of 226.5\,K. Below about Mach 3 they agree closely. At Mach 6 the thermally perfect gas is 8\% cooler behind the shock and 11\% denser. The refinement therefore changes blunt-lip stand-off distance and heating noticeably.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.88\linewidth]{tpg}
+\caption[Effect of the gas model on the normal shock]{Normal-shock state for a calorically perfect gas ($\gamma=1.4$) and a thermally perfect gas (equation~\ref{eq:tpg}); free-stream temperature 226.5\,K, composition frozen. Dotted lines mark the nominal temperatures at which vibration becomes significant (about 800\,K) and oxygen begins to dissociate at one atmosphere (about 2500\,K) \cite{Anderson2006,Barbante}. Computed for this proposal.}\label{fig:tpg}\end{figure}
+
+\begin{table}[!htbp]\centering\caption[Effect of the gas model on shock and total temperature]{Effect of the gas model on the normal shock and on total temperature, $T_\infty=226.5$\,K}\label{tab:tpg}\small
+\begin{tabular}{@{}ccccccc@{}}\toprule
+&\multicolumn{2}{c}{$T_2$ (K)}&\multicolumn{2}{c}{$\rho_2/\rho_1$}&\multicolumn{2}{c}{total temperature (K)}\\\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+$M$&$\gamma=1.4$&$c_p(T)$&$\gamma=1.4$&$c_p(T)$&$\gamma=1.4$&$c_p(T)$\\\midrule
+3&607&602&3.857&3.906&--&--\\
+5&1314&1241&5.000&5.385&1359&1274\\
+6&1799&1651&5.268&5.873&1857&1690\\
+8&3032&2660&5.565&6.549&3126&2714\\
+10&4618&3930&5.714&6.968&4757&4003\\\bottomrule
+\end{tabular}\end{table}
+
+The oblique shocks of an inlet are much weaker. The three-shock compression of Chapter~\ref{ch:geom} raises the static temperature by a factor of 3.02 at Mach 6, to about 680\,K, at the edge of the vibrational range and far from dissociation. Even the total temperature, the most that any adiabatic part of the flow can reach, is about 1700\,K. Oxygen dissociation is thus not expected in the core of these inlets at Mach 6 at any resolution; it becomes possible in stagnation regions above about Mach 7.5. For this reason thermochemical nonequilibrium is left to future work.
+
+\section{Shock Relations}
+\subsection{Rankine--Hugoniot conditions}
+Across a discontinuity moving with normal speed $s$, the integral form requires $\bF_n(\bU_2)-\bF_n(\bU_1)=s(\bU_2-\bU_1)$. For a stationary shock with upstream normal Mach number $M_n$ in a calorically perfect gas,
+\begin{equation}\frac{p_2}{p_1}=1+\frac{2\gamma}{\gamma+1}(M_n^2-1),\qquad\frac{\rho_2}{\rho_1}=\frac{(\gamma+1)M_n^2}{(\gamma-1)M_n^2+2},\label{eq:rh}\end{equation}
+and the ratio of total pressures is
+\begin{equation}\frac{p_{t2}}{p_{t1}}=\left(\frac{\rho_2}{\rho_1}\right)^{\frac{\gamma}{\gamma-1}}\left[\frac{\gamma+1}{2\gamma M_n^2-(\gamma-1)}\right]^{\frac1{\gamma-1}}.\label{eq:pt}\end{equation}
+
+\subsection{Oblique shocks}
+A shock at angle $\beta$ to a stream of Mach number $M$ has $M_n=M\sin\beta$ and turns the flow by $\theta$, where
+\begin{equation}\tan\theta=2\cot\beta\,\frac{M^2\sin^2\beta-1}{M^2(\gamma+\cos2\beta)+2}.\label{eq:tbm}\end{equation}
+Figure~\ref{fig:tbm} marks the three shocks of the canonical inlet. All lie on the weak branch, well below detachment.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.66\linewidth]{tbm}
+\caption[The $\theta$--$\beta$--$M$ relation and the three inlet shocks]{The $\theta$--$\beta$--$M$ relation (equation~\ref{eq:tbm}) for $\gamma=1.4$, with the three compression shocks of the canonical inlet at $\Minf=6$ marked. $M$ is the Mach number ahead of each shock.}\label{fig:tbm}\end{figure}
+
+\section{Shock Reflection}\label{sec:rr}
+\subsection{Shock polars}
+The locus of downstream states $(\theta,p)$ reachable from a given stream through one oblique shock is its \emph{shock polar}. An incident shock takes the flow to a point on the first polar; a second polar drawn from that point gives the states reachable through the reflected shock. Regular reflection requires the reflected shock to restore the flow to the wall direction, so the second polar must meet the axis $\theta=0$ (Figure~\ref{fig:polars}, left). When it does not, a Mach stem forms (right).
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.78\linewidth]{polars}
+\caption[Shock polars for regular and Mach reflection]{Shock polars for the canonical isolator entrance, $M=2.93$. Left: at $\theta_w=14^\circ$ the reflected polar crosses the axis and regular reflection is possible. Right: at $\theta_w=22.5^\circ$ it does not, and a Mach stem must form.}\label{fig:polars}\end{figure}
+
+\subsection{Transition criteria}
+Two criteria bound the transition in steady flow. The \emph{detachment} angle $\theta_D$ is the largest deflection for which the reflected polar still touches the axis. The \emph{von Neumann} angle $\theta_N$ is that at which the regular-reflection pressure equals the normal-shock pressure of the free stream. Solving both numerically for $M=2.93$ gives $\theta_N=19.5^\circ$ and $\theta_D=21.0^\circ$. Figure~\ref{fig:rrmr} shows the domain as a function of Mach number: above about Mach 2.2 a region opens in which both patterns are admissible, and it widens with Mach number.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.54\linewidth]{rrmr}
+\caption[Domains of regular and Mach reflection]{Domains of regular and Mach reflection for $\gamma=1.4$, computed from the detachment and von Neumann criteria. In the shaded domain both are admissible and the outcome depends on history \cite{BenDor2002}. The first reflection in the canonical isolator (green) lies safely in the regular domain.}\label{fig:rrmr}\end{figure}
+
+The canonical inlet is deliberately placed outside the dual-solution domain so that its core shock pattern is unique. The domain is then entered on purpose, in a separate test case, with the parameter path controlled and reported.
+
+\section{Laminar Separation and the Limit of Two-Dimensionality}
+For a compression corner of angle $\alpha$ (radians) at distance $L$ from the leading edge, triple-deck theory collapses the onset of separation and of instability onto the scaled angle \cite{Hao2021}
+\begin{equation}\alpha^*=\frac{\alpha\,\mathrm{Re}_L^{1/4}}{C^{1/4}\,(0.332)^{1/2}\,(\Minf^2-1)^{1/4}},\qquad C=\frac{\mu_wT_\infty}{\mu_\infty T_w}.\label{eq:alpha}\end{equation}
+In the Mach 7.7 cases of Hao and co-workers global instability of the two-dimensional flow set in at values between 3.4 and 4.6, the lower end belonging to the cold wall \cite{Hao2021}. In this project $\alpha^*$ is computed for every laminar ramp case, and any case above the band for its wall temperature is labelled a numerical benchmark and excluded from comparison with experiment.
+
+Equation~\eqref{eq:alpha} also shows what makes separation length hard to compute. For a laminar layer the interaction is set by the wall shear in the approaching flow and by growth of the shear layer over the bubble. A scheme that thickens the shear layer artificially behaves as if the Reynolds number were lower, and a scheme with that defect should predict a \emph{shorter} bubble. Section~\ref{sec:pilotsbli} finds exactly this.

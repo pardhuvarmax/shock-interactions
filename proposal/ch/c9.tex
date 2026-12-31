@@ -1,0 +1,73 @@
+\chapter{Implementation and High-Performance Computing}\label{ch:hpc}
+\first{T}{he software} has to satisfy three demands: every reconstruction must run through the same code path, cost must be measurable without distortion, and every number in the final report must be traceable to a commit. This chapter describes the tools, the architecture, the parallel strategy and the expected cost.
+
+\section{Software Ecosystem}
+Every tool is open source, except that an accelerator port may use CUDA (Table~\ref{tab:eco}).
+
+\begin{table}[!htbp]\centering\caption{Implementation ecosystem}\label{tab:eco}\small
+\begin{tabularx}{\linewidth}{@{}L{3.2cm}Y@{}}\toprule\thd{Technology}&\thd{Role}\\\midrule
+C++20&Core solver: reconstruction, fluxes, viscous terms, time integration, boundary conditions\\
+OpenMP&Shared-memory parallelism over grid lines\\
+MPI&Block decomposition and halo exchange for the larger inlet cases\\
+CUDA or Kokkos&Accelerated kernels, in the research extension\\
+Julia&Exact Riemann solver, shock polars, geometry generation, independent one-dimensional cross-checks\\
+Python&Run orchestration, extraction of quantities of interest, statistics, figures\\
+ParaView&Visualisation\\
+Git with continuous integration&Version control, automated verification on every commit\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Solver Architecture}
+Figure~\ref{fig:arch} shows the modules and the single point at which compared runs differ.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[m/.style={bx,minimum width=2.75cm,minimum height=.82cm},node distance=.45cm]
+\node[m](a){Geometry\\equation~\eqref{eq:geom}};\node[m,right=of a](b){Grid and\\blocks};\node[m,right=of b](c){Boundary\\conditions};\node[m,right=of c](d){Shock\\sensor};
+\node[m,below=.9cm of a,draw=brick,fill=brick!10,line width=1.1pt](e){\textbf{Reconstruction}\\MUSCL $|$ WENO-Z $|$ TENO};\node[m,right=of e](f){Riemann\\flux};\node[m,right=of f](g){Viscous\\fluxes};\node[m,right=of g](h){Runge--Kutta /\\implicit};
+\node[m,below=.85cm of f,draw=teal,fill=teal!7](i){Counters and\\timers};\node[m,right=of i,draw=teal,fill=teal!7](j){Solution files\\with metadata};
+\node[m,below=.7cm of i,draw=gold,fill=gold!9,minimum width=3.2cm](k){Quantities of\\interest (Python)};\node[m,right=of k,draw=gold,fill=gold!9,minimum width=3.2cm](l){Error--cost\\curves, ranking};
+\begin{scope}[on background layer]\node[draw=mid,dashed,fill=paper,fit=(a)(d)(e)(h)(i)(j),inner sep=9pt,label={[font=\footnotesize,mid]above:core solver}]{};\end{scope}
+\foreach \x/\y in {a/b,b/c,c/d,e/f,f/g,g/h,i/j,k/l} \draw[->] (\x)--(\y);
+\draw[->] (d.south)--++(0,-.52)-|(e.north);\draw[->] (h.south)--++(0,-.5)-|(j.north);\draw[->] (j.south)--++(0,-.45)-|(k.north);\draw[->,dashed](e.south)|-(i.west);
+\end{tikzpicture}
+\caption[Software architecture]{Software architecture. The reconstruction module (red) is the only part that differs between compared runs. Limiter activity and timing are recorded by the solver itself and stored with every solution.}\label{fig:arch}\end{figure}
+
+\textbf{Interchangeable reconstruction.} Each scheme is a function that maps six cells and a face normal to two states. It is selected at compile time through a template parameter, so that the compiler can inline it and no scheme pays for a run-time branch. Everything outside that function is shared.
+
+\textbf{Data layout.} Conserved variables are held in a structure-of-arrays layout, padded with three ghost layers and aligned for vector instructions. Sweeps along the second grid direction are blocked so that a cache line is fully used.
+
+\textbf{Counters.} Limiter activations, sensor flags and wall-clock time per module are accumulated inside the solver and written with the solution. Output files carry the commit hash, compiler flags and configuration.
+
+\section{Parallelisation}
+\subsection{Shared memory}
+Faces are swept one grid line at a time, which parallelises trivially over lines. Fluxes are stored and then differenced cell by cell, so that no two threads write to one location and results are independent of thread count.
+
+\subsection{Distributed memory}
+Blocks are split into tiles, one per process, with three halo layers (Figure~\ref{fig:halo}). MUSCL needs only two; three are exchanged for every scheme, and the communication cost of the baseline is also measured with two so that it is not penalised unfairly. Exchange is non-blocking and overlaps with the update of interior cells.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[scale=.25]
+\foreach \ox/\c in {0/navy,15/teal}{\begin{scope}[xshift=\ox cm]
+\fill[\c!5] (0,0) rectangle (12,8);\fill[\c!25] (0,0) rectangle (3,8);\fill[\c!25] (9,0) rectangle (12,8);
+\draw[\c!60,line width=.2pt] (0,0) grid (12,8);\draw[\c,line width=1pt] (0,0) rectangle (12,8);\end{scope}}
+\draw[->,brick,line width=1.1pt] (10.5,8.3) .. controls (11.5,10) and (13.5,10) .. (14,8.5);\draw[->,brick,line width=1.1pt] (16.5,-.3) .. controls (15.5,-2) and (13.5,-2) .. (13,-.5);
+\fill[pattern=north east lines,pattern color=mid] (12,0) rectangle (15,8);
+\node[lab] at (13.5,10.4) {non-blocking halo exchange};\node[lab,fill=white,inner sep=1pt] at (6,4) {process $k$};\node[lab,fill=white,inner sep=1pt] at (21,4) {process $k+1$};\node[lab] at (13.5,-2.9) {three ghost layers};
+\end{tikzpicture}
+\caption[Halo exchange between tiles]{Halo exchange between two tiles. The five-cell stencil of WENO-Z and TENO needs three layers of neighbour data (shaded columns).}\label{fig:halo}\end{figure}
+
+\subsection{Accelerators}\label{sec:accel}
+Explicit finite-volume sweeps suit graphics processors, and several open high-order solvers already exploit them (Chapter~\ref{ch:lit}). The relevance here is specific. High-order reconstruction does more arithmetic per byte fetched, so on hardware that is short of memory bandwidth rather than arithmetic the cost ratio $R$ should \emph{fall}. The break-even condition \eqref{eq:be} would then favour high order. Whether the answer to the central question depends on the machine is therefore a scientific question, not an implementation detail, and it is tested by porting the three kernels and re-measuring $R$.
+
+The argument assumes ample double-precision arithmetic, which not every accelerator has. On the graphics processor used in the author's $N$-body study, double precision was some 36 to 54 times slower than single for problems of 8000 particles or more \cite{KonduruNbody2026}. On such a device arithmetic, not bandwidth, would be the limit in double precision, and $R$ could \emph{rise}. $R$ is therefore reported for each precision, with a check that single precision does not change the quantities of interest. The constant $\varepsilon$ must then be reset.
+
+\section{Performance Model and Cost Estimate}\label{sec:hpccost}
+The pilot code, which is not optimised, was timed on one core of a shared virtual machine: about $6.7\times10^6$ cell-stage updates per second for MUSCL and $3.4\times10^6$ for WENO-Z and TENO (Section~\ref{sec:pilotcost}). These figures, rather than hoped-for ones, are the basis of the estimate.
+
+A viscous inlet grid of $1600\times320$ cells with wall spacing $5\times10^{-4}H$ is limited to a time step near $10^{-4}H/a_\infty$. Establishing one back-pressure level takes about 20 time units, or $2\times10^5$ three-stage steps, or $3\times10^{11}$ cell-stage updates. At $3.4\times10^6$ per core and eight cores with 80\% efficiency, that is close to four hours. The 144 segments of Stage~4 then need some 550 hours. The remaining stages are smaller and add perhaps 200. The programme fits within about a month of continuous running on one eight-core workstation, or a few days on a modest cluster or a single accelerator. The estimate does not rely on vectorisation or on the implicit solver, which should both reduce it.
+
+\section{Performance Evaluation and Software Quality}
+Four things are measured: the cost per cell update of each reconstruction, alone and inside the full solver, which gives $R$ for this code; strong and weak scaling, with parallel efficiency for each scheme; memory bandwidth and position on the roofline \cite{Williams2009}; and $R$ on at least two processor types and one accelerator.
+
+\textbf{Tests.} Unit tests cover the eigenvector identity $\bm R\bm L=\bm I$, exactness of each interpolant for quadratics, symmetry of left and right reconstructions, and each flux against exact Riemann solutions. Cases V1--V5 run on every commit. \textbf{Independent implementation.} The one-dimensional schemes are written separately in Julia and compared with the C++ solver.
+
+\textbf{Cross-code check.} Cases B4 and B5 are repeated with Eilmer \cite{Gibbons2023}. \textbf{Scripted workflow.} One configuration file generates all runs, extractions and figures. \textbf{Release.} Code, configurations and processed data are released under an open-source licence.

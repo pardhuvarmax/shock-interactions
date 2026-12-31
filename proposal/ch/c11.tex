@@ -1,0 +1,51 @@
+\chapter{Work Plan, Milestones and Deliverables}\label{ch:plan}
+\first{T}{he programme} is planned over twelve months in six work packages. It is front-loaded with verification, and the central comparison on canonical interactions is complete before the more uncertain unstart study begins. If later stages overrun, the main result is already secure.
+
+\section{Work Packages}
+\textbf{WP1 Foundations (months 1--2).} Restructure the pilot solver; characteristic WENO-Z and TENO, positivity limiter and counters; Julia cross-checks; verification V1--V5. \emph{Exit:} criteria of Table~\ref{tab:accept} met.
+
+\textbf{WP2 Viscous solver (months 2--4).} Navier--Stokes terms, wall conditions, implicit relaxation; case V6; laminar plate; case B4. \emph{Exit:} separation length for B4 with GCI for all three schemes, compared with measurements.
+
+\textbf{WP3 Interaction benchmarks (months 4--7).} Cases B1--B5; Stages 1 and 2. \emph{Exit:} error--cost curves for separation length, peak pressure and heating; Hypotheses 1--4 tested.
+
+\textbf{WP4 Inlet and isolator (months 6--9).} Canonical inlet; cases P1 and P2; turbulence closure and B6; back-pressure protocol. \emph{Exit:} started viscous inlet, grid-converged; first shock-train sweep.
+
+\textbf{WP5 Unstart and attribution (months 8--11).} Stages 3, 4 and 5; bisection of the unstart limit; restart; error budget. \emph{Exit:} Hypotheses 5--8 tested.
+
+\textbf{WP6 Performance and dissemination (months 10--12).} Accelerator port of the reconstruction kernels; cost ratio across machines; report, preprint and release.
+
+\section{Resources}
+The work needs one workstation with at least eight cores and 32\,GB of memory, and occasional access to a cluster or an accelerator for WP5 and WP6. All software is open source. Library access is required early for the papers that could be consulted only in abstract (Appendix~\ref{app:src}), in particular the original Waltrup--Billig article, the Reinartz inlet study and the 2025 double-cone scheme assessment.
+
+\section{Timeline}
+The work packages overlap, as Figure~\ref{fig:gantt} shows.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=.72cm,y=.42cm]
+\foreach \m in {1,...,12} \node[font=\footnotesize] at (\m-.5,.55) {\m};\node[font=\footnotesize] at (6,1.25) {\textsc{Month}};
+\draw (0,0) rectangle (12,1.75);\draw (0,1)--(12,1);\foreach \m in {1,...,11}{\draw[mid!60,densely dotted] (\m,0)--(\m,-10.2);\draw (\m,0)--(\m,1);}
+\draw (0,0) rectangle (12,-10.2);
+\def\bar#1#2#3#4#5{\fill[#5!80,rounded corners=1pt] (#2,-#1+.24) rectangle (#3,-#1-.24);\node[lab,left] at (-.15,-#1) {#4};}
+\def\ms#1#2#3{\node[diamond,fill=black,inner sep=2pt] at (#2,-#1) {};\node[lab,left,font=\footnotesize\itshape] at (-.15,-#1) {#3};}
+\bar{.7}{0}{2}{WP1 Foundations}{navy}\bar{1.7}{1}{4}{WP2 Viscous solver}{navy}\ms{2.7}{4}{M1 Verified solver}
+\bar{3.7}{3}{7}{WP3 Interaction benchmarks}{teal}\ms{4.7}{7}{M2 Error--cost curves}
+\bar{5.7}{5}{9}{WP4 Inlet and isolator}{gold}\bar{6.7}{7}{11}{WP5 Unstart and attribution}{brick}\ms{7.7}{11}{M3 Unstart limits, error budget}
+\bar{8.7}{9}{12}{WP6 Performance, dissemination}{plum}\ms{9.7}{12}{M4 Report and release}
+\end{tikzpicture}
+\caption[Project timeline]{Project timeline over twelve months, with four milestones.}\label{fig:gantt}\end{figure}
+
+\section{Milestones}
+Table~\ref{tab:miles} lists the evidence that closes each milestone.
+
+\begin{table}[H]\centering\caption{Milestones and evidence of completion}\label{tab:miles}\small
+\begin{tabularx}{\linewidth}{@{}lL{4.2cm}cY@{}}\toprule&\thd{Milestone}&\thd{Month}&\thd{Evidence}\\\midrule
+M1&Verified solver&4&Verification report; B4 separation length with GCI for three schemes\\
+M2&Error--cost curves&7&Break-even test applied to every quantity in B1--B5\\
+M3&Unstart limits and error budget&11&Bracketed $\pb^{\,u}$ for each scheme; ranked effects\\
+M4&Report and release&12&Final report, preprint, tagged release with scripts\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Deliverables and Dissemination}
+The project will deliver \textbf{D1}~open-source solver with interchangeable reconstruction, documentation and test suite; \textbf{D2}~verification and validation report; \textbf{D3}~canonical inlet generator, with reference solutions on four grids; \textbf{D4}~data set of extracted quantities, costs and limiter activity for every run; \textbf{D5}~final research report against each hypothesis; \textbf{D6}~manuscript on equal-cost comparison for shock interactions, first as a preprint; and \textbf{D7}~notebooks that regenerate the principal figures.
+
+Three outputs of increasing scope are foreseen. The verification results and canonical geometry are suitable for an early technical note with the first software release. The interaction benchmarks (M2) form a self-contained journal paper on whether order pays for shock/boundary-layer interaction. The inlet and unstart results form a second paper aimed at a propulsion readership. Neither paper depends on the direction of the finding.

@@ -1,0 +1,103 @@
+\chapter{The Canonical Inlet--Isolator Configuration}\label{ch:geom}
+\first{A}{comparison} between schemes needs a configuration whose answer does not depend on tuning. The geometry must be simple enough to regrid at will, its shock pattern must be known in advance, and it must actually start. This chapter derives such a configuration from the oblique-shock relations, so that every dimension follows from four design choices, and then sets out its operating limits.
+
+\section{Design Choices}
+The inlet is two-dimensional with two external ramps, a sharp horizontal cowl and a constant-area isolator (Figure~\ref{fig:inlet}). Four choices fix it:
+\begin{enumerate}
+\item design Mach number $\Minf=6$;
+\item ramp angles $\theta_1=9^\circ$ and $\theta_2=16^\circ$ to the free stream, a further turn of $7^\circ$;
+\item \emph{shock-on-lip}: both ramp shocks pass through the cowl lip at the design point, so that no flow spills;
+\item internal contraction ratio $\mathrm{CR_i}=1.25$, chosen for self-starting (Section~\ref{sec:kant}).
+\end{enumerate}
+All lengths are in units of isolator height $H$.
+
+\section{Derivation}\label{sec:geomderiv}
+Let the leading edge be the origin. From \eqref{eq:tbm} the first shock stands at $\beta_1=16.64^\circ$ and leaves $M_1=4.78$. The second, produced by a further turn of $7^\circ$, stands at an absolute angle $B=26.23^\circ$ and leaves $M_2=4.13$. Let the corner between the ramps be at $(x_1,x_1\tan\theta_1)$, the lip at $(x_\ell,y_\ell)$ and $D=x_\ell-x_1$. Requiring both shocks to pass through the lip gives
+\begin{equation}y_\ell=x_\ell\tan\beta_1=x_1\tan\theta_1+D\tan B.\end{equation}
+The gap between lip and ramp, measured vertically, is $\mathrm{CR_i}H$:
+\begin{equation}D\,(\tan B-\tan\theta_2)=\mathrm{CR_i}H.\end{equation}
+Solving,
+\begin{equation}D=\frac{\mathrm{CR_i}H}{\tan B-\tan\theta_2},\qquad x_1=D\,\frac{\tan B-\tan\beta_1}{\tan\beta_1-\tan\theta_1},\qquad x_s=x_\ell+\frac{(\mathrm{CR_i}-1)H}{\tan\theta_2},\label{eq:geom}\end{equation}
+where $x_s$ is the shoulder at which the wall turns back to horizontal. Table~\ref{tab:geom} gives the result. The overall contraction ratio is $y_\ell/H=4.32$.
+
+\begin{table}[!htbp]\centering\caption{Canonical geometry and design-point states ($\Minf=6$, $\gamma=1.4$, inviscid)}\label{tab:geom}\small
+\begin{tabular}[t]{@{}lcc@{}}\toprule\thd{Point}&$x/H$&$y/H$\\\midrule
+leading edge&0&0\\ramp corner&8.369&1.326\\cowl lip&14.437&4.315\\shoulder&15.308&3.315\\isolator exit&25.308&3.315--4.315\\\bottomrule\end{tabular}\hfill
+\begin{tabular}[t]{@{}lcccc@{}}\toprule\thd{Region}&$M$&$p/p_\infty$&$T/T_\infty$&$p_t/p_{t\infty}$\\\midrule
+free stream&6.00&1.00&1.00&1.000\\behind ramp shock 1&4.78&3.28&1.47&0.848\\behind ramp shock 2&4.13&7.13&1.86&0.809\\behind cowl shock&2.93&29.32&3.02&0.615\\\bottomrule\end{tabular}\end{table}
+
+Closed-form consistency is worth the trouble. A geometry assembled from rounded coordinates easily violates its own premises: a ramp whose end points imply a different angle from the one stated, or a lip that lies well above the shocks meant to strike it, so that flow spills at the nominal design point and mass capture is wrong before any computation begins. With \eqref{eq:geom} the shock-on-lip condition can be regenerated for any Mach number, ramp angles or contraction, and is checked automatically when a grid is built.
+
+\section{Internal Flow at the Design Point}
+The cowl turns the stream from $16^\circ$ back to horizontal through a shock at $11.7^\circ$ below the horizontal. This crosses the expansion fan from the shoulder, strikes the lower wall and reflects repeatedly along the duct. The flow behind it has $M=2.93$, and the first reflection, with a turn of $16^\circ$ at most, lies in the regular domain of Figure~\ref{fig:rrmr}. The isolator thus receives a repeating pattern of shocks and expansions rather than a uniform stream. This is realistic, and it is useful here: the pattern must be carried through several reflections, so any numerical attenuation accumulates.
+
+Figure~\ref{fig:sweep} shows the three-shock compression of a fixed-angle inlet over the Mach range of the study. Total-pressure recovery falls from 0.72 at Mach 5 to 0.43 at Mach 8 for inviscid flow, and static pressure ratio rises from 19 to 61.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=\linewidth]{sweep}
+\caption[Ideal three-shock compression against flight Mach number]{Ideal three-shock compression for turns of $9^\circ$, $7^\circ$ and $16^\circ$ as a function of flight Mach number: static pressure and temperature (left), total-pressure recovery (centre) and Mach number behind the cowl shock (right). Computed from the oblique-shock relations.}\label{fig:sweep}\end{figure}
+
+Away from the design point the ramp shocks miss the lip. Below Mach 6 they pass outside it and flow spills; above Mach 6 they enter the cowl, strike its inner wall, and add interactions inside the duct. Both regimes are part of the study.
+
+\section{Starting Limit}\label{sec:kant}
+The Kantrowitz argument supposes that during starting a normal shock stands at the cowl plane. The flow behind it must pass through the throat without choking, so
+\begin{equation}\left(\frac{A_\mathrm{lip}}{A_\mathrm{th}}\right)_{K}=\left[\frac{\gamma-1}{\gamma+1}+\frac{2}{(\gamma+1)M^2}\right]^{-1/2}\left[\frac{2\gamma}{\gamma+1}-\frac{\gamma-1}{(\gamma+1)M^2}\right]^{-\frac1{\gamma-1}},\label{eq:kant}\end{equation}
+with $M$ the Mach number at the cowl plane, not in flight. For $M_2=4.13$ this gives 1.50. The canonical value of 1.25 lies below it, so the inlet should start without help (Figure~\ref{fig:kant}).
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.76\linewidth]{kantrowitz}
+\caption[Starting limits of the internal contraction]{Starting limits for $\gamma=1.4$. Between the Kantrowitz and isentropic limits an inlet may be started or unstarted for identical conditions. The canonical inlet lies in the self-starting region.}\label{fig:kant}\end{figure}
+
+The choice has a purpose. An alternative design would place the shoulder where the cowl shock lands and so cancel its reflection. For these ramp angles that requires $\mathrm{CR_i}\approx2.4$, beyond the Kantrowitz limit; whether a computation of it starts would then depend on the initial condition, and possibly on the scheme. That is an interesting question in its own right and is included as a separate case, but it is a poor foundation for a comparison.
+
+\section{Grid Topology}
+Three structured blocks cover the domain (Figure~\ref{fig:blocks}): the forebody region up to the lip; the isolator; and the external stream above the cowl, retained so that spillage and an expelled shock system can develop without touching a boundary. In the pilot computations these are one index space with the cowl as an internal two-sided wall.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[scale=.56]
+\begin{scope}[line width=.28pt]
+\foreach \k in {0,...,8}{\draw[navy!70] (-1,{4.315*\k/8})--(0,{4.315*\k/8})--(8.369,{1.326+(4.315-1.326)*\k/8})--(14.437,{3.065+1.25*\k/8});
+ \draw[teal!80] (14.437,{3.065+1.25*\k/8})--(15.308,{3.315+\k/8})--(25.3,{3.315+\k/8});}
+\foreach \k in {0,...,4} \draw[gold!90!black] (-1,{4.315+1.6*\k/4})--(25.3,{4.315+1.6*\k/4});
+\foreach \x in {-1,-.2,.6,1.4,2.2,3,3.8,4.6,5.4,6.2,7,7.8,8.369} {\pgfmathsetmacro{\w}{\x<0?0:\x*0.15838}\draw[navy!70] (\x,\w)--(\x,4.315);}
+\foreach \x in {9,9.6,10.2,10.8,11.4,12,12.6,13.2,13.8,14.437} {\pgfmathsetmacro{\w}{1.326+(\x-8.369)*0.28675}\draw[navy!70] (\x,\w)--(\x,4.315);}
+\foreach \i in {0,...,24} {\pgfmathsetmacro{\x}{15.308+\i*0.4163}\draw[teal!80] (\x,3.315)--(\x,4.315);}
+\foreach \i in {0,...,40} {\pgfmathsetmacro{\x}{-1+\i*0.6575}\draw[gold!90!black] (\x,4.315)--(\x,5.915);}
+\end{scope}
+\draw[line width=1.1pt] (0,0)--(8.369,1.326)--(15.308,3.315)--(25.3,3.315);\draw[line width=1.6pt] (14.437,4.315)--(25.3,4.315);
+\node[fill=white,inner sep=2pt,font=\footnotesize,text=navy] at (4.6,2.9) {1\ \ forebody};\node[fill=white,inner sep=1.2pt,font=\footnotesize,text=teal] at (20.3,3.815) {2\ \ isolator};\node[fill=white,inner sep=2pt,font=\footnotesize,text=gold!70!black] at (12,5.1) {3\ \ external stream};
+\end{tikzpicture}
+\caption[Block topology of the grid]{Block topology (every line shown represents about ten in the grids used). The cowl is a two-sided wall of zero thickness.}\label{fig:blocks}\end{figure}
+
+For viscous cases wall-normal lines cluster at both isolator walls and along the ramps by a hyperbolic function, with first-cell height set by $y^+<1$ for turbulent runs and by at least 40 cells across the undisturbed boundary layer for laminar runs. A family of four grids with refinement ratio $\sqrt2$ or 2 is generated for each case from one analytic mapping, so that every coarser grid is a true member of the family.
+
+\section{Back-Pressure: What Range Is Meaningful?}\label{sec:pbrange}
+The largest pressure rise a duct flow can support is that of a normal shock. The flow entering the isolator is not uniform: the shoulder expansion lowers the pressure that the cowl shock has raised. The pilot computation of Chapter~\ref{ch:pilot} gives a mass-averaged Mach number of 3.23 and a mean pressure of $13.2\,p_\infty$ in the duct, so that
+\begin{equation}\left(\frac{\pb}{p_\infty}\right)_{\max}\approx\frac{\bar p}{p_\infty}\left[1+\frac{2\gamma}{\gamma+1}(\bar M^2-1)\right]=13.2\times12.0\approx160\label{eq:pbmax}\end{equation}
+at the design point, before viscous losses. A useful sweep therefore runs from about three times the mean duct pressure to this limit, that is $\pb/p_\infty$ from roughly 40 to 160. Lower values, although large in terms of free-stream pressure, are close to the pressure already present in the duct and would load the isolator only lightly. Back-pressure should be quoted relative to the isolator entrance state, not the free stream.
+
+An \emph{inviscid} computation cannot supply a shock train. In a constant-area duct a normal shock is in neutral equilibrium: below the limiting pressure it is swept out, above it the shock runs upstream. A train exists only because boundary layers thicken and separate, which gives the pressure rise a length. Back-pressure studies are therefore viscous by definition, and none is attempted in the inviscid pilot.
+
+
+\section{Throttling Protocol}
+Applying full back-pressure at once launches a strong wave that can expel the shock system even when a steady started solution exists. The protocol in Figure~\ref{fig:throttle} avoids this. The flow is first established without back-pressure. The exit pressure is then raised along a cosine ramp over several flow-through times and held until the shock-train position is steady or periodic. The next level starts from that state. After unstart the pressure is lowered along the same path to find the restart limit, so that hysteresis is measured rather than overlooked.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[xscale=1,yscale=.62]
+\draw[->] (0,0)--(12.3,0) node[below left=2pt and -2pt,lab]{time};\draw[->] (0,0)--(0,3.9) node[above,lab]{$\pb$};
+\fill[navy!7] (0,0) rectangle (1.8,3.6);\fill[teal!7] (1.8,0) rectangle (7.7,3.6);\fill[brick!7] (7.7,0) rectangle (12,3.6);
+\node[lab,navy,align=center] at (.9,3.2) {start\\(no $\pb$)};\node[lab,teal] at (4.7,3.3) {step up, hold, measure};\node[lab,brick] at (9.9,3.3) {step down: restart};
+\draw[line width=1.2pt,navy] (0,.35)--(1.8,.35) cos (2.2,.65) sin (2.6,.95)--(3.5,.95) cos (3.9,1.25) sin (4.3,1.55)--(5.2,1.55) cos (5.6,1.85) sin (6,2.15)--(6.9,2.15) cos (7.2,2.4) sin (7.5,2.65)--(7.9,2.65) cos (8.2,2.4) sin (8.5,2.15)--(9.2,2.15) cos (9.6,1.85) sin (10,1.55)--(10.7,1.55) cos (11.1,1.25) sin (11.5,.95)--(12,.95);
+\draw[dashed,brick] (0,2.42)--(8.15,2.42);\node[lab,brick,left] at (0,2.42) {unstart};
+\draw[dashed,plum] (0,1.75)--(9.75,1.75);\node[lab,plum,left] at (0,1.75) {restart};
+\draw[<->,mid] (11.2,1.75)--(11.2,2.42) node[midway,right,lab,black]{};\node[lab] at (11.0,2.68) {hysteresis};
+\end{tikzpicture}
+\caption[Throttling protocol]{Throttling protocol (schematic). The unstart limit is bracketed on the way up and refined by bisection; the restart limit is found on the way down.}\label{fig:throttle}\end{figure}
+
+\section{Shock-Train Length Correlation}\label{sec:wb}
+Computed lengths are compared with the correlation of Waltrup and Billig \cite{Waltrup1973}, in the form
+\begin{equation}\frac{L_{\mathrm{st}}}{D}=\frac{(\theta/D)^{1/2}}{(M_1^2-1)\,\mathrm{Re}_\theta^{\,n}}\left[50\left(\frac{\pb}{p_1}-1\right)+170\left(\frac{\pb}{p_1}-1\right)^2\right],\label{eq:wb}\end{equation}
+where $M_1,p_1$ are the state just upstream of the train, $\theta$ is momentum thickness and $D$ the duct diameter or, for rectangular ducts, the height. Length \emph{increases} with pressure ratio and with momentum thickness and \emph{decreases} with Mach number at fixed pressure ratio. It must vanish as $\pb\to p_1$.
+
+The exponent $n$ depends on the duct. The original relation, for circular ducts, has $n=1/4$; an adaptation credited to Billig for rectangular ducts has $n=1/5$ \cite{Weiss2010}, the value also printed in \cite{Edelman2022}, although one recent source keeps $1/4$ \cite{Gillespie2023}. (These are secondary sources; see Appendix~\ref{app:src}.) The isolator here is planar, so $n=1/5$ is taken as the reference and $1/4$ as a sensitivity bound. At $\mathrm{Re}_\theta=7500$ they differ by a factor $\mathrm{Re}_\theta^{0.05}=1.56$ (Figure~\ref{fig:wb}). Neither form is calibrated for a two-dimensional channel, so the correlation is used only to confirm trends.
+
+\begin{figure}[!htbp]\centering\begin{minipage}[c]{.38\linewidth}\includegraphics[width=\linewidth]{wb}\end{minipage}\hfill\begin{minipage}[c]{.5\linewidth}\caption[Shock-train length correlation]{Shock-train length from equation~\eqref{eq:wb} for $M_1=2$, $\mathrm{Re}_\theta=7500$ and $\theta/D=0.02$, with the exponent for circular ducts ($1/4$) and that usually given for rectangular ducts ($1/5$).}\label{fig:wb}\end{minipage}\end{figure}
+

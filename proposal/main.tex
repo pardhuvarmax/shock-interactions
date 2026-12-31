@@ -1,0 +1,64 @@
+\PassOptionsToPackage{hyphens}{url}\documentclass[11pt,a4paper,oneside,openany]{book}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[british]{babel}
+\usepackage[sc,osf]{mathpazo}\usepackage{amsmath,amssymb,amsthm,bm}
+\usepackage[a4paper,top=2.7cm,bottom=2.9cm,left=2.5cm,right=2.5cm,headheight=14pt,headsep=16pt,footskip=36pt]{geometry}
+\usepackage[protrusion=true,expansion=true,tracking=true]{microtype}
+\usepackage{graphicx,booktabs,array,tabularx,multicol,enumitem,xcolor,lettrine,caption,titlesec,titletoc,fancyhdr,float,flafter,placeins,needspace,url}
+\usepackage[ruled,vlined,linesnumbered]{algorithm2e}
+\usepackage{tikz}\usetikzlibrary{arrows.meta,calc,positioning,patterns,decorations.pathmorphing,shapes.geometric,fit,backgrounds}
+\definecolor{navy}{HTML}{1F4E79}\definecolor{brick}{HTML}{B8352A}\definecolor{teal}{HTML}{1B8A7A}\definecolor{gold}{HTML}{C98A12}\definecolor{plum}{HTML}{6D4A94}\definecolor{paper}{HTML}{F4F2EC}\definecolor{mid}{HTML}{6B6B6B}
+\usepackage[hidelinks,pdftitle={Higher-Order Computational Modelling of Shock Interactions in Hypersonic Propulsion Flows},pdfauthor={Pardhu Varma},bookmarksnumbered]{hyperref}
+\linespread{1.04}\setlength{\parindent}{1.4em}\graphicspath{{fig/}}
+\urlstyle{same}\newcommand{\doi}[1]{doi:\nolinkurl{#1}}
+\newcommand{\ls}[1]{\textls[140]{\textsc{\MakeLowercase{#1}}}}
+\newcommand{\srule}[1]{\rule{#1}{.5pt}}
+\titleformat{\chapter}[display]{\centering}{\ls{C}\hspace{-.0em}\textls[140]{\textsc{hapter}}\\[8pt]\fontsize{30}{32}\selectfont\bfseries\thechapter}{16pt}{\Large\bfseries\textls[40]}[\vspace{14pt}\srule{3cm}\vspace{4pt}]
+\makeatletter
+\renewcommand{\chaptertitlename}{Chapter}
+\titleformat{\chapter}[display]{\centering}{{\normalsize\textls[200]{\textsc{\chaptertitlename}}}\\[10pt]{\fontsize{30}{32}\selectfont\bfseries\thechapter}}{14pt}{\Large\bfseries\textls[40]}[\vspace{12pt}\srule{3cm}]
+\titleformat{name=\chapter,numberless}[block]{\centering\Large\bfseries}{}{0pt}{\textls[60]}[\vspace{12pt}\srule{2.6cm}]
+\makeatother
+\titlespacing*{\chapter}{0pt}{-6pt}{26pt}
+\titleformat{\section}[block]{\needspace{6.5\baselineskip}\centering\large\bfseries}{\thesection}{.7em}{}[\vspace{4pt}\srule{1.6cm}]
+\titlespacing*{\section}{0pt}{24pt plus 6pt minus 3pt}{12pt plus 2pt}
+\titleformat{\subsection}[block]{\centering\normalsize\itshape}{\normalfont\thesubsection}{.6em}{}
+\titlespacing*{\subsection}{0pt}{14pt plus 4pt minus 2pt}{7pt}
+\captionsetup{font=small,labelfont=bf,labelsep=period,justification=centerlast}
+\pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{.5pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancyhead[C]{\footnotesize\textls[60]{\textsc{\MakeLowercase{\leftmark}}}}\fancyfoot[C]{\small\,--\,\thepage\,--\,}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\headrulewidth}{0pt}\fancyfoot[C]{\small\,--\,\thepage\,--\,}}
+\contentsmargin{2em}
+\titlecontents{chapter}[0em]{\addvspace{2pt}\small\bfseries}{\makebox[1.6em][l]{\thecontentslabel}}{}{\normalfont\small\titlerule*[.8em]{.}\bfseries\contentspage}
+\titlecontents{section}[1.6em]{\small}{\makebox[2.4em][l]{\thecontentslabel}}{}{\titlerule*[.8em]{.}\contentspage}
+\titlecontents{figure}[0em]{\addvspace{3pt}\small}{\makebox[2.6em][l]{\thecontentslabel}}{}{\titlerule*[.8em]{.}\contentspage}
+\titlecontents{table}[0em]{\addvspace{3pt}\small}{\makebox[2.6em][l]{\thecontentslabel}}{}{\titlerule*[.8em]{.}\contentspage}
+\setcounter{tocdepth}{1}
+\setlist[itemize]{label=\raisebox{.15ex}{\footnotesize$\blacksquare$},leftmargin=2.2em,itemsep=3pt,topsep=5pt}
+\setlist[enumerate]{leftmargin=1.6em,itemsep=4pt,topsep=5pt}
+\newenvironment{keybox}[1]{\par\vspace{8pt plus 3pt}\noindent\begin{minipage}{\linewidth}\setlength{\parindent}{0pt}\begin{center}\small\bfseries\textls[40]{#1}\\[-4pt]\rule{\linewidth}{.6pt}\end{center}\vspace{-6pt}\begin{list}{}{\leftmargin=1.6em\rightmargin=1.6em\topsep=0pt}\item\relax}{\end{list}\vspace{2pt}\rule{\linewidth}{.6pt}\end{minipage}\par\vspace{10pt plus 3pt}}
+\newtheoremstyle{rq}{8pt}{8pt}{\itshape}{}{\bfseries}{.}{.5em}{}
+\theoremstyle{rq}\newtheorem{rques}{Research Question}\newtheorem{hyp}{Hypothesis}\newtheorem{prop}{Proposition}[chapter]\newtheorem{defn}{Definition}[chapter]
+\newcommand{\first}[2]{\lettrine[lines=3,findent=2pt,nindent=0pt]{#1}{\textsc{#2}}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\thd}[1]{\textsc{#1}}
+\newcommand{\bU}{\bm{U}}\newcommand{\bF}{\bm{F}}\newcommand{\bG}{\bm{G}}\newcommand{\bu}{\bm{u}}\newcommand{\bn}{\bm{n}}\newcommand{\Lsep}{L_{\mathrm{sep}}}\newcommand{\pb}{p_{\mathrm{b}}}\newcommand{\Minf}{M_\infty}\newcommand{\dd}{\mathrm{d}}
+\DontPrintSemicolon\SetAlgoCaptionSeparator{:}\SetAlCapFnt{\small}\SetAlCapNameFnt{\small}\SetAlFnt{\small}
+\tikzset{>={Stealth[length=5pt]},bx/.style={draw=navy,fill=navy!6,line width=.6pt,align=center,font=\footnotesize,inner sep=5pt},lab/.style={font=\footnotesize},shk/.style={brick,line width=1.1pt},exp/.style={teal,line width=.45pt},wall/.style={draw=black,fill=black!14,line width=.7pt}}
+\emergencystretch=1.5em\widowpenalty=9000\clubpenalty=9000
+\makeatletter\setlength{\@fptop}{0pt}\let\@mkboth\@gobbletwo\makeatother
+\renewcommand{\topfraction}{.92}\renewcommand{\bottomfraction}{.6}\renewcommand{\textfraction}{.06}\renewcommand{\floatpagefraction}{.8}\setlength{\textfloatsep}{14pt plus 3pt minus 4pt}\setlength{\intextsep}{11pt plus 3pt minus 3pt}\setlength{\floatsep}{11pt plus 2pt minus 3pt}\setcounter{topnumber}{3}\setcounter{totalnumber}{5}
+\begin{document}
+\frontmatter\input{ch/front}
+\mainmatter
+\input{ch/c1}\input{ch/c2}\input{ch/c3}\input{ch/c4}\input{ch/c5}\input{ch/c6}\input{ch/c7}\input{ch/c8}\input{ch/c9}\input{ch/c10}\input{ch/c11}\input{ch/c12}
+\appendix\renewcommand{\chaptertitlename}{Appendix}\input{ch/app}
+\backmatter
+\chapter*{References}\addcontentsline{toc}{chapter}{References}\markboth{References}{}
+\begingroup\renewcommand{\chapter}[2]{}\footnotesize\setlength{\columnsep}{18pt}\begin{multicols}{2}\raggedright
+\makeatletter\renewcommand{\@biblabel}[1]{[#1]}\makeatother
+\renewcommand{\bibname}{References}\begin{thebibliography}{999}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}\sloppy
+\input{refs}
+\end{thebibliography}\end{multicols}\endgroup
+\noindent{\footnotesize Entries marked ``Preprint'' are arXiv manuscripts whose peer-reviewed version was not confirmed when this proposal was prepared.}
+\end{document}

@@ -1,0 +1,71 @@
+\chapter{Supplementary Derivations}
+\section{Eigenvector Matrices}\label{app:eig}
+For unit normal $(n_x,n_y)$, define $u_n=un_x+vn_y$, $u_\tau=-un_y+vn_x$, $k=\tfrac12(u^2+v^2)$, $b_1=(\gamma-1)/a^2$ and $b_2=kb_1$, all evaluated at the Roe state
+\begin{equation}\tilde\phi=\frac{\sqrt{\rho_L}\phi_L+\sqrt{\rho_R}\phi_R}{\sqrt{\rho_L}+\sqrt{\rho_R}}\ (\phi=u,v,H_t),\qquad\tilde a^2=(\gamma-1)\left(\tilde H_t-\tilde k\right),\end{equation}
+with $H_t=(E+p)/\rho$. The right eigenvectors of the normal flux Jacobian, ordered as $u_n-a,u_n,u_n,u_n+a$, are the columns of
+\begin{equation}\bm R=\begin{pmatrix}1&1&0&1\\u-an_x&u&-n_y&u+an_x\\v-an_y&v&n_x&v+an_y\\H_t-u_na&k&u_\tau&H_t+u_na\end{pmatrix},\end{equation}
+and the left eigenvectors are the rows of
+\begin{equation}\bm L=\begin{pmatrix}\tfrac12(b_2+\tfrac{u_n}a)&-\tfrac12(b_1u+\tfrac{n_x}a)&-\tfrac12(b_1v+\tfrac{n_y}a)&\tfrac12b_1\\1-b_2&b_1u&b_1v&-b_1\\-u_\tau&-n_y&n_x&0\\\tfrac12(b_2-\tfrac{u_n}a)&-\tfrac12(b_1u-\tfrac{n_x}a)&-\tfrac12(b_1v-\tfrac{n_y}a)&\tfrac12b_1\end{pmatrix}.\end{equation}
+The identity $\bm L\bm R=\bm I$ was verified symbolically with a computer algebra system for this proposal, using $H_t=a^2/(\gamma-1)+k$ and $n_x^2+n_y^2=1$. It is also a unit test in the code.
+
+\section{Leading Error of One Flux per Face}\label{app:quad}
+Let $q(y)$ be a smooth scalar on a face of width $h$ centred at $y_0$, $\bar q$ its face average and $f$ a smooth flux. The scheme needs the average of $f(q)$ but computes $f(\bar q)$. Expanding about $y_0$,
+\begin{equation}\overline{f(q)}=f(q_0)+\frac{h^2}{24}\frac{\dd^2}{\dd y^2}f(q)\Big|_{0}+O(h^4),\qquad\bar q=q_0+\frac{h^2}{24}q''_0+O(h^4),\end{equation}
+so that
+\begin{equation}\overline{f(q)}-f(\bar q)=\frac{h^2}{24}f''(q_0)\,(q'_0)^2+O(h^4).\label{eq:quaderr}\end{equation}
+Three conclusions follow. The error is second-order regardless of the accuracy of $\bar q$. It vanishes for a linear flux, so linear advection cannot reveal it. And it is proportional to the square of the \emph{transverse} gradient, so it is largest in shear layers cut obliquely by the grid, which are the structures that high order is meant to preserve.
+
+For a system, $f''(q)(q')^2$ becomes the second derivative of the flux applied to the transverse gradient twice. The correction used in Section~\ref{sec:vortex} recovers point values from averages, evaluates the flux there, and restores the average:
+\begin{equation}q_0\approx\bar q-\tfrac1{24}\delta_y^2\bar q,\qquad\overline{f(q)}\approx f(q_0)+\tfrac1{24}\delta_y^2f(\bar q),\end{equation}
+where $\delta_y^2$ is the undivided second difference along the face. It is fourth-order, needs one extra flux evaluation per face, and follows the idea of \cite{Buchmuller2014}. Near shocks the second differences must be switched off by the sensor.
+
+\section{Kantrowitz Limit}
+Let a normal shock stand at a cowl plane of area $A_\ell$ and Mach number $M$. Mass conservation between the plane and a sonic throat, with isentropic flow in between, gives $A_\ell/A_{\mathrm{th}}=(A/A^*)_{M'}$ with $M'$ the subsonic Mach number behind the shock. Since $A^*p_t$ is conserved across the shock,
+\begin{equation}\frac{A_\ell}{A_{\mathrm{th}}}=\frac{A}{A^*}(M)\,\frac{p_{t2}}{p_{t1}}(M).\end{equation}
+Substituting the isentropic area relation and \eqref{eq:pt} and simplifying gives \eqref{eq:kant}. As $M\to\infty$ with $\gamma=1.4$ the limit tends to $\sqrt6\,(6/7)^{5/2}=1.67$: no two-dimensional or three-dimensional inlet of fixed geometry is guaranteed to self-start above that contraction on this argument, at any speed.
+
+\section{Newton Iteration for the Thermally Perfect Gas}
+Given $\rho$ and internal energy $e$, temperature solves $g(T)=h(T)-RT-e=0$ with $h$ from \eqref{eq:tpg}. Since $g'(T)=c_p(T)-R=c_v(T)>0$ and $c_v$ varies slowly, Newton's method
+\begin{equation}T^{(m+1)}=T^{(m)}-\frac{g(T^{(m)})}{c_v(T^{(m)})}\end{equation}
+converges in two or three iterations from the previous time level. The sound speed is $a^2=\gamma(T)RT$ with $\gamma(T)=c_p/(c_p-R)$. The Roe-average sound speed is formed from the averaged temperature, which keeps the eigenvector matrices well defined.
+
+\chapter{Algorithms, Parameters and Source Notes}
+\section{Algorithms}
+\begin{algorithm}[H]\caption{Equal-cost comparison for one quantity of interest}
+\KwIn{schemes $s$; grids $N_1<\dots<N_4$; quantity $Q$}\KwOut{verdict with uncertainty}
+\ForEach{scheme $s$}{\ForEach{grid $N_j$}{run to steady or statistically steady state; record $Q_{s,j}$, cost $\mathcal C_{s,j}$, limiter activity\;}
+measure order $q_s$; extrapolate if monotone, else record range\;}
+$Q_{\mathrm{ref}}\gets$ mean of extrapolated values over schemes; $\sigma\gets$ half their spread plus largest GCI\;
+fit $E_s(\mathcal C)=|Q_s-Q_{\mathrm{ref}}|$ by log-linear interpolation\;
+\ForEach{cost level $\mathcal C$ common to all schemes}{\eIf{difference in $E_s$ exceeds $\sigma$}{report the better scheme and the factor\;}{report ``not distinguishable''\;}}
+compare the measured $K_L/K_H$ with the threshold \eqref{eq:be}\;
+\end{algorithm}
+
+\begin{algorithm}[H]\caption{Bracketing the unstart back-pressure}
+\KwIn{started state $\bU_0$; initial level $\pb^0$; step $\Delta p$; tolerance $\epsilon_p$; hold time $t_h$}\KwOut{bracket $[\pb^-,\pb^+]$; $x_{\mathrm{ST}}(\pb)$}
+$\pb^-\gets\pb^0$; $\bU^-\gets\bU_0$\;
+\Repeat{unstart}{ramp exit pressure to $\pb^-+\Delta p$ by a cosine over five flow-through times; hold for $t_h$\;
+\eIf{$x_{\mathrm{ST}}$ stays downstream of the shoulder}{accept: update $\pb^-$, $\bU^-$; record $x_{\mathrm{ST}}$\;}{$\pb^+\gets$ this level; unstart\;}}
+\While{$(\pb^+-\pb^-)/\pb^->\epsilon_p$}{restart from $\bU^-$ with $\pb=\tfrac12(\pb^-+\pb^+)$; hold for $t_h$; update the bracket\;}
+\end{algorithm}
+The hold time matters: a train drifting slowly towards unstart may look steady. Drift is measured, and a level is accepted only if the extrapolated time to reach the shoulder exceeds ten hold times.
+
+\section{Default Parameters}\vspace{-6pt}
+\begin{table}[H]\centering\caption{Default solver and analysis parameters}\label{tab:params}\small
+\begin{tabular}{@{}lll@{}}\toprule\thd{Parameter}&\thd{Symbol}&\thd{Default}\\\midrule
+Ratio of specific heats&$\gamma$&1.4\\Prandtl number&Pr&0.72\\CFL number&CFL&0.5\\Runge--Kutta stages&--&3\\Ghost layers&--&3\\
+WENO-Z exponent&$p$&2\\WENO-Z / TENO small constant&$\varepsilon$&$10^{-40}$\\TENO cut-off&$C_T$&$10^{-5}$\\TENO exponent&--&6\\
+Sensor threshold&$\epsilon_s$&1.0\\Positivity floors&--&$10^{-10}$\\Largest stretching ratio&--&1.08\\
+Design Mach number&$\Minf$&6\\Ramp angles&$\theta_1,\theta_2$&$9^\circ,16^\circ$\\Internal contraction&$\mathrm{CR_i}$&1.25\\Isolator length&$L_{\mathrm{iso}}/H$&10\\
+Leading-edge criterion&--&5\% pressure rise\\Back-pressure ramp&--&5 flow-through times\\Unstart tolerance&$\epsilon_p$&2\%\\GCI safety factor&--&1.25\\\bottomrule
+\end{tabular}\end{table}
+
+\enlargethispage{2\baselineskip}\section{Notes on Sources}\label{app:src}
+Records of new works were checked against publisher pages, Crossref, NTRS, OSTI, repositories or arXiv; classical entries come from the companion proposal \cite{Varma2026}. \emph{Findings} were checked as follows.
+\begin{enumerate}
+\item \textbf{Consulted as full text or a substantial part of it (by machine extraction):} Gillespie and Sandham (both papers), Edelman et al., Baurle et al., Greenough and Rider (preprint version), Gnoffo, Hao et al., Peng et al., Hohn and G\"ulhan, Raja Sekar et al., and part of Motheau and Wakefield, Fu (2021), Mosedale, Kokkinakis et al., Emami et al., Wasistho and Gillespie's thesis.
+\item \textbf{Abstract or summary only:} Druguet et al., Tissera et al., Roy et al., Casper and Carpenter, Zhang, Zhang and Shu, Katzer, Tater and Holman, Jeong et al., Ray et al., Sidharth et al., Wieting (1987), Edney, Keyes and Hains, Albertson and Venkat, Wu et al., and the 2025--2026 papers on shock-train oscillation. Statements about them go no further than the abstract.
+\item \textbf{Cited for existence and subject:} the remaining recent works, including the 2025 study of schemes for a hypersonic double cone \cite{RayDe2025}, which is the most important to obtain in full.
+\item \textbf{The author's own earlier work} \cite{KonduruShock2026,KonduruNbody2026}: redrawn from the public repositories.
+\item \textbf{To be resolved:} the original Waltrup--Billig paper, for the exponent of $\mathrm{Re}_\theta$; the test conditions of Reinartz et al.; and the full text of Antoniadis et al.\ \cite{Antoniadis2015}, seen only in abstract.
+\end{enumerate}

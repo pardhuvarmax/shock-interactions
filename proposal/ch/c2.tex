@@ -1,0 +1,199 @@
+\chapter{Background and Literature Review}\label{ch:lit}
+\first{T}{he literature} relevant to this project belongs to communities that seldom cite one another. Propulsion engineers study shock trains and unstart. Gas dynamicists study shock reflection and separation. Numerical analysts design reconstructions and prove what order they achieve. This chapter reviews each in turn and asks one question of all of them: what is known about how the numerical scheme affects the predicted interaction? Figure~\ref{fig:litmap} shows how the six bodies of work bear on it.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[c/.style={bx,minimum width=3.7cm,minimum height=1.25cm},e/.style={mid,line width=.7pt,dashed}]
+\node[draw=brick,fill=brick!8,line width=1pt,align=center,font=\small\bfseries,inner sep=9pt] (m) {Scheme order vs.\\shock interaction\\at equal cost};
+\node[c,above left=.75cm and 1.5cm of m] (a) {Scramjet inlets\\and isolators\\\emph{what must be predicted}};
+\node[c,left=1.35cm of m,draw=teal,fill=teal!7] (b) {Shock reflection\\and interference\\\emph{exact criteria}};
+\node[c,below left=.75cm and 1.5cm of m,draw=teal,fill=teal!7] (cc) {Shock/boundary-layer\\interaction\\\emph{sensitive outputs}};
+\node[c,above right=.75cm and 1.5cm of m,draw=gold,fill=gold!9] (dd) {WENO and TENO\\reconstruction\\\emph{resolution per cell}};
+\node[c,right=1.35cm of m,draw=gold,fill=gold!9] (ee) {Order behind shocks;\\cost comparisons\\\emph{resolution per second}};
+\node[c,below right=.75cm and 1.5cm of m,draw=plum,fill=plum!7] (ff) {Shock stability,\\fluxes, sensors\\\emph{robustness}};
+\foreach \n in {a,b,cc,dd,ee,ff} \draw[e] (m)--(\n);
+\end{tikzpicture}
+\caption[Six bodies of literature that bear on the question]{Six bodies of literature that bear on the question of this proposal, with the role each plays. The centre, where they meet, is sparsely populated.}\label{fig:litmap}\end{figure}
+
+A note on evidence is in order. The review draws on a structured search of journal articles, conference papers, technical reports and preprints up to December 2026. Bibliographic details of the works new to this proposal were checked against publisher, Crossref, repository or NASA records. Not every paper could be read in full; Appendix~\ref{app:src} states which findings rest on full text, which on abstracts, and which references are cited only for the existence of the work. Statements of the form ``we have found no study'' report the outcome of a limited search, not proven absence.
+
+\section{Scramjet Inlets, Isolators and Unstart}
+\subsection{Compression and starting}
+A mixed-compression inlet turns the flow with external ramps and completes the compression inside the cowl. Internal contraction raises efficiency but limits starting: if the duct contracts too much for the Mach number at the cowl plane, a normal shock formed during start-up cannot be swallowed. The classical estimate of this limit is due to Kantrowitz and is derived in Section~\ref{sec:kant}. It is conservative. In Mach 7 tests at DLR of a three-dimensional inlet with movable cowl, starting was lost at an internal contraction ratio of about 1.9 to 2.0 \cite{Hohn2021}, above the inviscid quasi-steady estimate, which does not exceed about 1.6 at that Mach number. Between that limit and the isentropic limit an inlet may be started or unstarted for the same conditions, depending on history.
+
+\subsection{Shock trains}
+When back-pressure is applied to a supersonic duct with boundary layers, the pressure does not rise through a single normal shock. It rises through a shock train followed by a mixing region, together called a pseudo-shock. The review by Matsuo, Miyazato and Kim \cite{Matsuo1999} remains the standard account, and Gnani, Zare-Behtash and Kontis \cite{Gnani2016} extend it to intakes. Three findings matter here.
+
+\emph{Length depends on a few parameters, and correlations for it disagree.} The correlation of Waltrup and Billig \cite{Waltrup1973} relates length to pressure ratio, entrance Mach number, momentum thickness and Reynolds number. It is still widely used, and it is still being corrected: experiments in rectangular ducts led to modifications \cite{Sullins1992,Billig1993}, and a recent assessment against low-aspect-ratio data found that no single set of model constants reproduced both the initial steep rise and the overall rise \cite{Edelman2022}. The exponent on Reynolds number is $1/4$ in the form for circular ducts and usually $1/5$ in the later form for rectangular ones \cite{Weiss2010,Edelman2022}. Section~\ref{sec:wb} shows that this alone changes the predicted length by about half.
+
+\emph{Position is more sensitive than structure.} Gillespie and Sandham \cite{Gillespie2023} computed span-periodic and square-duct shock trains with a sixth-order TENO scheme. Refining the grid moved the leading shock upstream, but once profiles were aligned at the leading shock they collapsed. At NASA Langley, Baurle, Middleton and Wilson reached the same conclusion with a second-order RANS code: grid error mainly delayed the start of the shock train and left its detailed structure little changed \cite{Baurle2013}. They also measured an observed order of accuracy of about one.
+
+\emph{Shock trains move by themselves.} Low-frequency oscillation occurs without external forcing. Hunt and Gamba trace the perturbations that drive it \cite{Hunt2019}, and recent simulations examine its dependence on duct divergence, curvature and vortex generators \cite{Wu2026,WangJ2025,Liu2026}. Experiments have mapped the leading-shock structure and its response to stepped back-pressure \cite{Hunt2018,WangZ2021,Geerts2017,Fischer2011}; large-eddy simulation has reproduced wind-tunnel trains when sidewalls are included \cite{Morgan2014,Gillespie2023}; and reduced models relate the train to inflow boundary-layer variation \cite{Fievet2017,Fievet2019}. Reported frequencies are specific to each configuration and are best compared as Strouhal numbers.
+
+\subsection{Unstart}
+Unstart has been studied in detail in Mach 5 wind-tunnel models \cite{Wagner2009,Wagner2010}, in shock tunnels on the HyShot~II configuration \cite{Karl2011}, at Mach 6 in Indian facilities \cite{Devaraj2020}, and in many computations \cite{LeeKang2019,Burke2023,RajaSekar2020,Acharya2025}. Reviews classify its causes as excess contraction, mass addition, heat release and downstream choking \cite{Chang2017,ImDo2018}. In a two-dimensional Mach 5 study with a second-order solver, the duct flow was steady at low throttling and oscillated periodically once the throttling ratio reached 0.3, with a frequency that rose with throttling \cite{RajaSekar2020}. Sensitivity studies vary the turbulence model \cite{Harris2023,Baurle2013}. We found none that varies the order of the scheme.
+
+\begin{keybox}{Summary: Inlets and Isolators}
+Shock-train position, and with it the unstart limit, is the least forgiving output of an isolator computation. Grid refinement moves it; the turbulence model moves it further; its internal structure is comparatively robust. The effect of reconstruction order on it has not been isolated.
+\end{keybox}
+
+\section{Shock Reflection and Shock--Shock Interference}
+\subsection{Regular and Mach reflection}
+An oblique shock meeting a wall, or its mirror image across a symmetry plane, reflects either regularly or through a Mach stem. Two criteria bound the transition: the detachment criterion, beyond which no regular reflection exists, and the von Neumann (mechanical equilibrium) criterion, below which no Mach reflection exists in steady flow. Between them lies a dual-solution domain in which either is possible, and the transition shows hysteresis \cite{BenDor2002,Chpoun1995,Hornung2008}. Downstream pressure can also drive hysteresis \cite{BenDor1997}, which is directly relevant to a throttled isolator. The subject remains active: experiments in 2025 examined hysteresis under Mach-number variation and free-stream disturbances \cite{Vaughn2025}, and theory in 2026 examined the stability of the two branches \cite{Wang2026}.
+
+For computation the consequence is methodological. In the dual-solution domain a solver may converge to either branch, and the branch it selects can depend on initial condition, path and numerical dissipation. A scheme comparison that ignores this may report a difference in \emph{branch} as a difference in \emph{accuracy}.
+
+\subsection{Edney interference}
+When an oblique shock strikes the bow shock of a blunt leading edge, six interference patterns can occur \cite{Edney1968}. In type IV a supersonic jet, bounded by two shear layers, is formed between the shocks and impinges on the surface (Figure~\ref{fig:edney}). Edney recorded local heat transfer up to ten times the undisturbed value. Later tests recorded peaks up to seventeen times stagnation heating and seven and a half times stagnation pressure \cite{Keyes1973}, and a NASA study of scramjet cowl protection cites amplification of up to thirty at Mach 16 with a turbulent jet \cite{Albertson2005}. Wieting and Holden provide the reference data at Mach 6 and 8 for a cylinder representing a cowl lip \cite{Wieting1987,Wieting1989}, and more recent shock-tunnel data exist for types III and IV \cite{Khatta2018}. The jet can be unsteady \cite{Lind1994}. Zhong applied essentially non-oscillatory schemes to this problem in 1994 \cite{Zhong1994}, an early recognition that the jet and its shear layers demand low dissipation.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[scale=.95]
+\fill[navy!3] (-4.2,-2.7) rectangle (4.6,2.9);
+\fill[wall] (2.1,0) circle (1.25);\node[lab] at (2.25,0) {cowl lip};
+\draw[shk] (0.95,2.75) .. controls (.35,1.9) and (.0,1.2) .. (-.18,.45);
+\draw[shk] (-.18,.45) -- (.28,-.25);
+\draw[shk] (.28,-.25) .. controls (.1,-.9) and (.35,-1.8) .. (1.05,-2.6);
+\draw[shk] (-4.1,-.95)--(-.18,.45);
+\draw[shk] (-.18,.45)--(.28,-.25);
+\fill[gold!55] (-.18,.45) .. controls (.2,.42) and (.5,.36) .. (.9,.36)--(.86,.02) .. controls (.6,-.05) and (.45,-.15) .. (.28,-.25)--cycle;
+\draw[plum,line width=.9pt,decorate,decoration={snake,amplitude=.7pt,segment length=5pt}] (-.18,.45) .. controls (.2,.42) and (.5,.36) .. (.88,.36);
+\draw[plum,line width=.9pt,decorate,decoration={snake,amplitude=.7pt,segment length=5pt}] (.28,-.25) .. controls (.45,-.15) and (.6,-.05) .. (.84,.02);
+\draw[brick,line width=.8pt] (.72,.36)--(.7,-.02);
+\foreach \y in {-2.2,-1.6,1.9,2.4} \draw[->,navy,line width=.7pt] (-4,\y)--(-2.9,\y);
+\node[lab,navy] at (-3.3,.75) {$M>5$};
+\node[lab] at (-2.6,-1.05) {incident shock};\node[lab] at (-.75,2.2) {bow shock};
+\draw[mid] (.45,.12)--(-1.2,-1.75) node[lab,below,black]{supersonic jet};
+\draw[mid] (.9,.2)--(3.2,1.75) node[lab,above,black,align=center]{heating and\\pressure peak};
+\draw[mid] (.15,.43)--(-1.75,1.35) node[lab,left,black]{shear layer};
+\node[lab] at (3.7,-1.9) {subsonic};\draw[mid](3.0,-1.9)--(1.0,-1.55);
+\end{tikzpicture}
+\caption[Type IV shock interference at a blunt cowl lip]{Type IV shock interference at a blunt cowl lip (schematic, after Edney's classification \cite{Edney1968}). A thin supersonic jet between two shear layers strikes the surface. The thickness of the jet, not of the shock, sets the resolution required.}\label{fig:edney}\end{figure}
+
+\section{Shock/Boundary-Layer Interaction}
+\subsection{Fundamentals}
+A shock that meets a wall imposes an adverse pressure gradient on the boundary layer. If strong enough, it separates the layer; the bubble that forms turns the outer flow, producing a separation shock ahead of the impingement point, an expansion over its crest and a reattachment shock behind. Chapman, Kuehn and Larson showed that the onset of separation is a \emph{free interaction}, independent of what caused it \cite{Chapman1958}. Hakkinen and co-workers supplied the pressure and skin-friction measurements for a laminar layer on a flat plate that still serve as a first validation case \cite{Hakkinen1959}. Katzer computed that case for Mach 1.4 to 3.4, obtained good agreement with experiment, and found that triple-deck theory overestimates the length scale at finite Reynolds number, increasingly so at higher Mach number \cite{Katzer1989}. Broad reviews are given by Dolling \cite{Dolling2001} and Gaitonde \cite{Gaitonde2015}. Hypersonic heat-flux data for turbulent and transitional interactions are available from several facilities \cite{Schulein2006,Sandham2014,Benay2006}.
+
+\subsection{The limit of the two-dimensional assumption}
+Laminar separated flow does not remain two-dimensional as the interaction strengthens. Sidharth and co-workers found the onset of three-dimensionality on a slender double wedge at Mach 5 as the turn angle increased \cite{Sidharth2018}. Hao and co-workers examined a compression corner at Mach 7.7 and Reynolds number $4.2\times10^5$ and found the two-dimensional flow globally unstable for ramp angles beyond 12--13$^\circ$ with a cold wall and 13--14$^\circ$ with warmer walls \cite{Hao2021}. Their boundary can be expressed through a scaled ramp angle from triple-deck theory. Low-frequency three-dimensional disturbances are also amplified selectively within the bubble \cite{Guo2025}. This fixes a hard limit on two-dimensional validation: beyond it a steady two-dimensional solution is a numerical benchmark, not a flow that nature would produce.
+
+\subsection{Sensitivity to the numerical method}
+Three studies show how sharply separated hypersonic flow depends on numerics. Druguet, Candler and Nompelis computed a double cone with a range of fluxes and limiters: results depended strongly on both, all fluxes agreed on a sufficiently fine grid, and low-dissipation fluxes reached the converged answer on coarser grids and so at lower cost \cite{Druguet2005}. Gnoffo reported that separation location was very sensitive to grid refinement for the CUBRC hollow-cylinder-flare and double-cone cases, and that a bubble refined further could develop motion that never decayed \cite{Gnoffo2001}. Tater and Holman recently found that refining a double-cone grid lengthened the bubble while \emph{lowering} the peak pressure \cite{Tater2026}: two quantities of interest from one flow need not converge in the same direction. A 2025 conference paper assesses schemes for a hypersonic double cone \cite{RayDe2025}; its abstract, the only part available, describes three limited reconstructions with one flux, not a change of order, and does not mention cost.
+
+Disagreement with experiment is not automatically numerical. Bayesian inference of the free stream for two LENS-XX double-cone experiments gave conditions that differed from those stated \cite{Ray2023}.
+
+\begin{keybox}{Summary: Shock/Boundary-Layer Interaction}
+Separation length is a demanding output, controlled by dissipation in the separating shear layer and by near-wall resolution. Existing sensitivity studies vary the flux, the limiter and the grid within second-order methods. Two-dimensional laminar computations are physically meaningful only below a known stability boundary.
+\end{keybox}
+
+\section{Higher-Order Shock-Capturing Schemes}
+\subsection{From Godunov to MUSCL}
+Godunov's method \cite{Godunov1959} is monotone and first-order, and his theorem forbids a linear monotone scheme of higher order. Van Leer's MUSCL reconstruction \cite{vanLeer1979} escapes the theorem through nonlinearity: a limited piecewise-linear profile in each cell. Harten's total-variation-diminishing framework \cite{Harten1983} and Sweby's diagram \cite{Sweby1984} made limiter design systematic. The interface flux is supplied by an approximate Riemann solver: Roe \cite{Roe1981}, HLL \cite{HLL1983} with Einfeldt's wave speeds \cite{Einfeldt1988}, or HLLC, which restores the contact and shear waves \cite{Toro1994,Toro2009}. This combination is the workhorse of production CFD.
+
+\subsection{WENO}
+Weighted essentially non-oscillatory schemes \cite{LOC1994,JiangShu1996} combine several candidate polynomials with weights that respond to local smoothness. In smooth flow the weights approach their optimal linear values and a five-cell stencil yields fifth order; near a discontinuity the stencil that crosses it is suppressed. The original weights lose order at smooth critical points. Henrick, Aslam and Powers cured this by mapping the weights \cite{Henrick2005}; Borges and co-workers cured it more cheaply by adding a global smoothness measure, giving WENO-Z \cite{Borges2008,Castro2011}. Shu reviews the family \cite{Shu2009,Shu2020}.
+
+\subsection{TENO}
+Even in smooth flow WENO weights only approach their linear values, and the residual difference is a source of dissipation. Targeted ENO schemes \cite{Fu2016} replace graded weighting by selection: a sharp cut-off either discards a candidate stencil or admits it with its full linear weight, so that the background linear scheme is recovered exactly wherever all stencils are judged smooth. A review covers the family and its uses \cite{Fu2023}, which include shock-induced heating and transition in a hypersonic boundary layer \cite{Fu2021JFM}. Two practical points emerge. The cut-off $C_T$ is a real parameter: one published study used values from $10^{-7}$ to $10^{-4}$ on different standard tests \cite{Peng2021}, and adaptive forms have been proposed to remove the choice \cite{Fu2018,Fu2021,Liang2025}. And on the same mesh, timings in that study put TENO5 at about 8 to 14\% above WENO-Z per step \cite{Peng2021}, so the two may be compared at nearly equal cost.
+
+In a shock train specifically, Gillespie and Sandham varied $C_T$ between $10^{-6}$ and $10^{-5}$ and found very little effect on shock strength or location, less than the effect of refining the grid \cite{GillespieForcing}. Roy, Kumar and Ghosh reported that an optimised TENO scheme predicted the mean flow and Reynolds stresses of a channel-flow shock train better than an earlier WENO scheme \cite{Roy2025}. These are the two closest precedents for this project. Neither includes a second-order baseline, and neither compares at equal cost.
+
+\section{What Order Buys When Shocks Are Present}
+\subsection{Loss of order behind a captured shock}
+Casper and Carpenter computed a sound wave crossing a shock with a fourth-order scheme and obtained first-order results downstream \cite{Casper1998}. Banks, Aslam and Rider showed that linearly degenerate waves, such as contacts, converge at \emph{less} than first order in capturing schemes \cite{Banks2008}. The asymptotic rate is therefore not where higher order can win. What it can change is the error \emph{constant}, and the resolution of smooth structures downstream.
+
+\subsection{Loss of order from quadrature}
+A finite-volume scheme needs the flux averaged over each face. Reconstructing dimension by dimension and evaluating one flux per face is simple and common, but for a nonlinear system in more than one dimension it is formally only second-order accurate \cite{Zhang2011}. Genuine high order requires several quadrature points per face \cite{Titarev2004} or a transverse correction \cite{Buchmuller2014}. Zhang, Zhang and Shu add an important rider: on problems with shocks, the resolution of the cheap and the expensive forms was often comparable \cite{Zhang2011}. Appendix~\ref{app:quad} derives the leading error, and Section~\ref{sec:vortex} measures it.
+
+\subsection{Comparisons of order in hypersonic and supersonic interactions}
+Reconstruction order has been varied before in flows close to those studied here, and the conclusions differ. Mosedale ran first-, second- and ninth-order schemes in one code for a double cone near Mach 12.7, judged that raising the order above the first improved the result more than doubling the grid and for less money, and reported a cost per iteration for ninth order about 1.7 times that for second \cite{Mosedale2008}. Tissera, Drikakis and Birch used one Riemann solver with four reconstructions, from second to ninth order, on a blunted cone--cylinder--flare; very high order was at best slightly better below Mach 10 and brought no obvious benefit above it \cite{Tissera2010}. On a supersonic compression ramp Kokkinakis and co-workers found that lower order moved the shock foot downstream and shortened the bubble \cite{Kokkinakis2020}, which is the direction seen in the pilot (Section~\ref{sec:pilotsbli}). For an inlet and isolator, Liu and co-workers compared third-order MUSCL with two fifth-order schemes, qualitatively and without cost \cite{LiuInlet2021}.
+
+The nearest to the turbulent cases here is by Antoniadis and co-workers, who applied MUSCL and WENO schemes of second to ninth order to a Mach 5 impinging shock and a compression ramp \cite{Antoniadis2015}; only its abstract, which gives no findings or costs, could be read.
+
+In what could be read of these studies, none matches total cost and none reports unstart back-pressure. Their disagreement is a better reason for this project than any claim that the question is new.
+
+\subsection{Comparisons at equal cost}
+Greenough and Rider's study \cite{Greenough2004} is the sharpest statement of the case against high order. On a smooth advection problem their WENO5 method was far more accurate. On four shocked problems the two methods had similar errors at equal grid, and at equal run time the second-order method was better throughout. They note that the conclusion is limited to one dimension. Motheau and Wakefield extended the comparison to compressible turbulence with shocklets, found the effective order reduced to two, and argued that refining a second-order method can be the cheaper route to the same physics \cite{Motheau2019}. Zhao and co-workers proposed a standard procedure for benchmarking shock-capturing schemes that includes efficiency \cite{Zhao2019}. On the other side, studies of turbulence with shocks repeatedly find that low dissipation is needed to retain small scales \cite{Johnsen2010,Hamzehloo2021,LusherSandham2021}.
+
+The two camps are not contradicting each other. They are measuring different flows with different metrics. Shock interactions with separation contain both kinds of physics, and that is why the answer is not obvious.
+
+\begin{keybox}{Summary: What Order Buys}
+Behind a captured shock the rate is first order for every scheme. Higher order can reduce the error constant and preserve shear layers; whether that repays its cost has been tested in one dimension and in homogeneous turbulence, with conflicting conclusions, but not, in the literature we could search, by matching total cost in viscous shock interactions or shock trains.
+\end{keybox}
+
+\section{Robustness at Hypersonic Mach Numbers}
+Contact-resolving fluxes suffer from shock instability: the carbuncle on blunt-body bow shocks, odd--even decoupling on planar ones, and kinked Mach stems \cite{Quirk1994}. Kitamura, Roe and Ismail found no universally stable flux among twelve tested \cite{Kitamura2009}, and later work identified the flux properties needed for reliable hypersonic heating \cite{Kitamura2010}. Matrix stability analysis traces the instability to the numerical shock structure and finds that fifth-order WENO reconstruction can destabilise a shock even with dissipative fluxes \cite{Ren2023a,Ren2023b}. Remedies include rotated hybrids \cite{Nishikawa2008}, modified pressure fluxes \cite{Kitamura2013} and modified HLLC \cite{Fleischmann2020}. All add dissipation selectively, usually through a shock sensor \cite{Ducros1999}. The choice of sensor can matter: in a simulation of hypersonic transition on a cone, a classical sensor added enough dissipation to delay transition while an alternative did not \cite{Jeong2025}.
+
+At strong shocks high-order reconstruction can also produce negative density or pressure. Positivity-preserving limiters scale the reconstruction \cite{ZhangShu2010,ZhangShu2012} or blend the flux with a first-order one \cite{Hu2013}. Either device lowers the local order. The fraction of faces on which it acts is therefore part of the result and should be reported; it seldom is.
+
+On curvilinear grids there is a further trap. Finite-difference WENO does not automatically preserve a uniform stream \cite{Nonomura2010}, because the discrete metric terms fail to cancel \cite{ThomasLombard1979}. A finite-volume scheme with exact face normals does preserve it, which is one reason for the choice made here.
+
+\section{Alternatives and Open Software}
+Discontinuous Galerkin methods \cite{CockburnShu1998}, flux reconstruction \cite{Vandenhoeck2019} and implicit shock tracking \cite{Zahr2020} offer high order on unstructured meshes. Ching and co-workers predicted hypersonic surface heating with a discontinuous Galerkin method \cite{Ching2019}. Peyvan and co-workers compared spectral-element, discontinuous Galerkin and WENO methods with each other on one-dimensional strong-shock and reacting problems, and favoured an entropy-stable form for robustness \cite{Peyvan2022}; they included no second-order baseline. Shock tracking removes the captured-shock error at its source by aligning the mesh with the shock. These are discussed as future work.
+
+Several open-source high-order solvers now run on graphics processors: HTR for hypersonic aerothermodynamics \cite{DiRenzo2020}, STREAmS \cite{Bernardini2023}, OpenSBLI \cite{Lusher2021}, JAX-Fluids \cite{Bezgin2025}, MFC \cite{Wilfong2026} and COREFL \cite{GuoX2026}. Eilmer \cite{Gibbons2023} is an established multi-physics hypersonic code. They are valuable for cross-checking. None is built to hold everything fixed while reconstruction order changes, which is what an attribution study needs, and this is the justification for a purpose-written solver.
+
+\section{High-Temperature Effects}
+Vibrational excitation makes the specific heats of air temperature-dependent above roughly 500 to 800\,K \cite{Barbante}; oxygen dissociation follows at about 2500\,K at atmospheric pressure \cite{Anderson2006}. It is sometimes said that dissociation must be modelled in inlets above Mach 6. Section~\ref{sec:tpg} shows why that is too strong for the flows considered here: a two-ramp inlet at Mach 6 compresses the stream to about three times its static temperature, some 700\,K, and even the total temperature is only about 1700\,K. A thermally perfect gas is the appropriate first refinement. Dissociation becomes relevant in the stagnation region of a blunt cowl lip at higher Mach number.
+
+\section{Earlier Work by the Author}\label{sec:prior}
+Two pieces of work from December 2026 bear on this proposal. The first \cite{KonduruShock2026} is a small test configuration for shock capturing, built to try out tools and not as a research study; it shares part of the physics and the method. The second \cite{KonduruNbody2026} concerns gravitating particles; its physics is unrelated, and only its method of comparison and its performance measurements are used. Neither has been peer reviewed.
+
+\subsection{A captured bow shock at Mach 6}
+The test configuration is inviscid flow over a cylinder at Mach 6, computed with a purpose-written second-order MUSCL solver and repeated with OpenFOAM. The two codes agree on shock stand-off to $8\times10^{-4}$ of the cylinder radius $R$ on every grid, and both lie 1.7 to 2.2\% above Billig's correlation. Many of its runs were deliberate variations of a single setting, and its results are used here as practical warnings, not as established findings. Four of them shape the present design.
+
+\emph{A sensor threshold is not a detail.} HLLC left a ray-to-ray jitter in the position of the bow shock, which was traced to its treatment of the shear wave. Adding shear diffusion only where the sensor of \eqref{eq:sensor} fires cut that jitter by about a third, from 0.133 to 0.09 cell heights, at every threshold from 0.5 to 20. The wake behaved differently (Figure~\ref{fig:priorshock}, right). At thresholds of 0.5 and 2 its density changed by 21\% and 19\%, nearly as much as with diffusion everywhere (24\%); at 10 and 20 the change was 2.2\% and 1.0\%. A low threshold thus damages the shear layers that a high-order scheme is bought to preserve.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.78\linewidth]{prior_shock}
+\caption[Earlier work: convergence and shock sensor on a Mach 6 cylinder]{Mach 6 cylinder, from the author's earlier test configuration \cite{KonduruShock2026}. Left: density residual. HLLE converges on two grids and stalls on the finest; HLLC does not converge. Right: effect of the threshold at which a shock sensor adds shear diffusion to HLLC, $96\times240$ cells. Lowering the threshold leaves the jitter of the bow shock unchanged but alters the wake.}\label{fig:priorshock}\end{figure}
+
+\emph{Refinement can destroy convergence.} With HLLE the residual fell below $10^{-9}$ on two grids and stalled near 0.4 on the finest (Figure~\ref{fig:priorshock}, left). The stall was traced to a bounded oscillation confined to one cell of the stagnation-line shock. Time step, start-up, symmetry plane and grid offset were each excluded as the cause, added dissipation made it worse, and the root cause remains unknown. Of 80 runs, 73 were flagged as unconverged.
+
+\emph{A shock feature has a noise floor.} Measured over $0.1R$, the curvature of the shock at the axis had a standard deviation of 0.15 to 0.30 on a value of 0.43. Over $0.4R$ it still moved between 0.39 and 0.44 as the grid was shifted within a cell, with a mean 5\% below the exact value. A derived quantity must be quoted with its extraction length.
+
+\emph{One test point is not enough.} The curvature agreed with Billig's correlation at Mach 6 but fell 8 to 25\% below it from Mach 7 upwards. A shock-fitted solution has since shown why: at Mach 20 the correlation is 21\% too high; at Mach 7 the captured value is 10\% too low. Only an independent reference shows which side is wrong.
+
+\subsection{Accuracy at equal cost in another field}
+The $N$-body study compared direct and tree-code solvers for the gravitational force on $N$ particles and reported error against time to solution. It offers a worked example of the distinction on which this proposal rests. With $2.56\times10^5$ particles and the same opening angle, $\theta=0.5$, the higher-order (quadrupole) expansion reduced the force error 5.8 times compared with the monopole. At equal run time the gain was smaller and depended on the budget (Figure~\ref{fig:priorcost}, left): about 1.3 times near 97\,ms per evaluation, and 3.2 times near 120\,ms. The advantage grew with the accuracy demanded.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.76\linewidth]{prior_cost}
+\caption[Earlier work: error against cost, and scaling on unequal cores]{From the author's $N$-body study \cite{KonduruNbody2026}. Left: force error against time per evaluation for two expansion orders and opening angles $\theta$ from 0.2 to 1.2, $N=2.56\times10^5$, 24 threads. Right: throughput of direct summation on a processor with 8 performance and 16 efficiency cores, $N=16\,000$; the dashed line adds the measured single-core rates.}\label{fig:priorcost}\end{figure}
+
+Three of its performance findings apply directly to the measurement of the cost ratio $R$.
+\begin{itemize}
+\item \textbf{The compiler can create a speed-up.} An early benchmark showed a 31-fold gain on 24 threads because only the parallel path had been vectorised. A cost ratio between two reconstructions is open to the same error.
+\item \textbf{Cores are not alike.} One efficiency core was 4.1 times slower than a performance core, and 24 threads delivered 77\% of the sum of the single-core rates (Figure~\ref{fig:priorcost}, right, shows the shortfall for one problem size).
+\item \textbf{Precision decides the accelerator result.} On one Tesla T4 graphics processor the force kernel ran at 135 to 180 billion interactions per second in single precision and 3.4 to 4.3 billion in double for larger problems.
+\end{itemize}
+
+\subsection{What is carried forward}
+Table~\ref{tab:prior2} lists what each finding changed in the present design.
+
+\begin{table}[!htbp]\centering\caption{Earlier findings and the provisions they led to}\label{tab:prior2}\small
+\begin{tabularx}{\linewidth}{@{}L{4.6cm}YL{2.6cm}@{}}\toprule\thd{Earlier finding}&\thd{Provision in this proposal}&\thd{Where}\\\midrule
+Low sensor thresholds alter shear layers&Threshold levels extended to 10; map of flagged cells saved for every run&Sections~\ref{sec:sensor},~\ref{sec:factors}\\\addlinespace
+Residual stalls on the finest grid&Convergence flag and probe-cell history for every run; stalled runs reported, not dropped&Table~\ref{tab:risk}\\\addlinespace
+Noise floor of extracted shock geometry&Extraction length stated; spread over grid offsets reported&Section~\ref{sec:stat}\\\addlinespace
+Gain at equal setting exceeds gain at equal time&Equal-cost comparison as the primary result&Section~\ref{sec:breakeven}\\\addlinespace
+Vectorisation artefact; unequal cores&Compiled kernels inspected; threads pinned to one core type&Section~\ref{sec:cost}\\\addlinespace
+Single and double precision differ widely on some accelerators&$R$ reported for each precision&Section~\ref{sec:accel}\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Synthesis and Research Gap}
+The gap is stated below. Table~\ref{tab:prior} lists the closest prior art and what this project must add to be distinct from it.
+
+\begin{keybox}{Statement of the Research Gap}
+Reconstruction order has been varied before for hypersonic separation and heating, with conflicting conclusions, and equal-cost comparison is established for one-dimensional problems. In the literature we could search we found no study that quantifies the effect of reconstruction order on \emph{shock-train position} or \emph{unstart back-pressure}, and none that matches \emph{total computational cost} between second- and higher-order reconstruction for viscous shock interactions with flux, sensor, time integration and boundary conditions held fixed. The project fills this gap with two separate experiments: one grid for all schemes, which isolates order, and one budget for all schemes, which decides whether order pays.
+\end{keybox}
+
+\begin{table}[!htbp]\centering\caption{Closest prior art and the required point of difference}\label{tab:prior}\small
+\begin{tabularx}{\linewidth}{@{}L{3.7cm}YL{5.4cm}@{}}\toprule
+\thd{Prior art}&\thd{What it establishes}&\thd{What this project adds}\\\midrule
+Greenough \& Rider \cite{Greenough2004}&Second order beats WENO5 at equal cost on 1D shocked problems&Two-dimensional interactions with separation; engineering quantities\\\addlinespace
+Motheau \& Wakefield \cite{Motheau2019}&Effective order falls to two in shocked turbulence&Wall-bounded internal flow; heat flux and shock position\\\addlinespace
+Druguet et al.\ \cite{Druguet2005}&Flux and limiter control double-cone results on coarse grids&Reconstruction order as the factor; cost as the axis\\\addlinespace
+Gillespie \& Sandham \cite{Gillespie2023,GillespieForcing}&Position is grid-sensitive, structure is not; $C_T$ has little effect within TENO&Second-order baseline; MUSCL, WENO-Z and TENO in one code\\\addlinespace
+Roy et al.\ \cite{Roy2025}&TENO improves mean flow and stresses over WENO in a channel shock train&Shock-train length, position and unstart limit as outputs\\\addlinespace
+Mosedale \cite{Mosedale2008}; Tissera et al.\ \cite{Tissera2010}&Second to ninth order in one code on hypersonic flares and cones; benefit disputed&Matched total cost; internal flow; separation length with uncertainty\\\addlinespace
+Kokkinakis et al.\ \cite{Kokkinakis2020}&Lower order shortens the bubble on a supersonic ramp&Equal-cost test; range of interaction strengths\\\addlinespace
+Baurle et al.\ \cite{Baurle2013}&Turbulence model shifts the train by several duct heights&Scheme effect placed on the same scale as model effects\\\addlinespace
+Zhao et al.\ \cite{Zhao2019}&Standard framework for scheme efficiency&Extension from canonical waves to interaction quantities\\\bottomrule
+\end{tabularx}\end{table}

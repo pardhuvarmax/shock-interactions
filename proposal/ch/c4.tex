@@ -1,0 +1,130 @@
+\chapter{Numerical Methodology}\label{ch:num}
+\first{T}{he method} is designed around one requirement: reconstruction order must be the only thing that changes between compared runs. Everything else, including the variables reconstructed, the Riemann flux, the shock sensor, time integration, positivity treatment, boundary conditions and viscous discretisation, is common code. This chapter specifies each component, and is explicit about where formal order is lost.
+
+\section{Finite-Volume Discretisation}
+The domain is covered by a structured, body-fitted grid of quadrilateral cells $\Omega_{ij}$. Integrating \eqref{eq:ns} over a cell gives
+\begin{equation}\frac{\dd\bar{\bU}_{ij}}{\dd t}=-\frac1{|\Omega_{ij}|}\sum_{f=1}^4\left(\hat{\bF}_f-\hat{\bF}_{v,f}\right)\ell_f,\label{eq:fv}\end{equation}
+where $\ell_f$ is the face length and $\hat{\bF}_f$ the numerical flux along the outward normal. Interior faces contribute equal and opposite fluxes to their neighbours, so the scheme conserves mass, momentum and energy to round-off. Because the face normals of a closed cell satisfy $\sum_f\bn_f\ell_f=\bm0$ exactly, a uniform stream is preserved on any grid without special treatment of metric terms.
+
+\section{Reconstruction}
+Each scheme takes cell averages along a grid line and returns states $\bU^L,\bU^R$ on the two sides of face $i+\tfrac12$.
+
+\subsection{Second-order baseline}
+The baseline is MUSCL reconstruction \cite{vanLeer1979} of the primitive variables with van Leer's harmonic limiter,
+\begin{equation}w^L_{i+1/2}=w_i+\tfrac12\,\frac{2\,\delta^-\delta^+}{\delta^-+\delta^+}\ \ (\delta^-\delta^+>0),\qquad\delta^\pm=\pm(w_{i\pm1}-w_i),\label{eq:muscl}\end{equation}
+and zero slope otherwise. It needs a four-cell stencil per face.
+
+\subsection{Characteristic projection}
+Component-wise fifth-order reconstruction of conserved variables produces spurious oscillations where shocks interact. The high-order schemes therefore reconstruct characteristic variables. At each face the Roe average of the adjacent cells defines matrices $\bm L$ and $\bm R$ of left and right eigenvectors (Appendix~\ref{app:eig}). The six cells $i-2,\dots,i+3$ are projected, $\bm V_m=\bm L\bar{\bU}_m$; each component is reconstructed as a scalar; and the result is mapped back, $\bU^{L,R}=\bm R\bm V^{L,R}$. The right state uses the mirrored stencil.
+
+\subsection{Candidate stencils}
+Both fifth-order schemes use the same three candidate interpolants (Figure~\ref{fig:stencil}),
+\begin{equation}\begin{aligned}q^{(0)}&=\tfrac13q_{i-2}-\tfrac76q_{i-1}+\tfrac{11}6q_i,\\q^{(1)}&=-\tfrac16q_{i-1}+\tfrac56q_i+\tfrac13q_{i+1},\\q^{(2)}&=\tfrac13q_i+\tfrac56q_{i+1}-\tfrac16q_{i+2},\end{aligned}\end{equation}
+the same optimal weights $d_0,d_1,d_2=0.1,0.6,0.3$, for which $\sum_kd_kq^{(k)}$ is fifth-order accurate, and the same smoothness indicators \cite{JiangShu1996}
+\begin{equation}\begin{aligned}
+\beta_0&=\tfrac{13}{12}(q_{i-2}-2q_{i-1}+q_i)^2+\tfrac14(q_{i-2}-4q_{i-1}+3q_i)^2,\\
+\beta_1&=\tfrac{13}{12}(q_{i-1}-2q_i+q_{i+1})^2+\tfrac14(q_{i-1}-q_{i+1})^2,\\
+\beta_2&=\tfrac{13}{12}(q_i-2q_{i+1}+q_{i+2})^2+\tfrac14(3q_i-4q_{i+1}+q_{i+2})^2.
+\end{aligned}\label{eq:beta}\end{equation}
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[scale=1]
+\foreach \i/\n in {0/i-2,1/i-1,2/i,3/i+1,4/i+2} {\draw[fill=navy!7,draw=navy] (\i*1.5,0) rectangle ++(1.5,.8);\node[font=\footnotesize] at (\i*1.5+.75,.4) {$\n$};}
+\draw[brick,line width=1.6pt] (4.5,-.18)--(4.5,1.05);\node[brick,font=\footnotesize] at (4.5,1.28) {$i+\tfrac12$};
+\draw[gold,line width=2pt] (0.1,-.45)--(4.4,-.45);\node[font=\footnotesize,right] at (7.6,-.45) {$S_0$, \ $d_0=1/10$};
+\draw[navy,line width=2pt] (1.6,-.8)--(5.9,-.8);\node[font=\footnotesize,right] at (7.6,-.8) {$S_1$, \ $d_1=6/10$};
+\draw[teal,line width=2pt] (3.1,-1.15)--(7.4,-1.15);\node[font=\footnotesize,right] at (7.6,-1.15) {$S_2$, \ $d_2=3/10$};
+\node[bx,minimum width=5.6cm] (w) at (1.7,-2.5) {\textbf{WENO-Z: grade}\\weights vary smoothly with $\tau_5/\beta_k$};
+\node[bx,minimum width=5.6cm,draw=brick,fill=brick!6] (t) at (7.6,-2.5) {\textbf{TENO: select}\\stencil kept with weight $d_k$, or discarded};
+\end{tikzpicture}
+\caption[Candidate stencils of WENO-Z and TENO]{Candidate stencils for the left state at $i+\tfrac12$. WENO-Z and TENO share the stencils, interpolants, optimal weights and smoothness indicators; they differ only in how smoothness is turned into weights.}\label{fig:stencil}\end{figure}
+
+\subsection{WENO-Z}
+With the global indicator $\tau_5=|\beta_0-\beta_2|$, the WENO-Z weights are \cite{Borges2008}
+\begin{equation}\omega_k=\frac{\alpha_k}{\sum_m\alpha_m},\qquad\alpha_k=d_k\left[1+\left(\frac{\tau_5}{\beta_k+\varepsilon}\right)^{p}\right],\qquad p=2,\ \varepsilon=10^{-40}.\end{equation} The main study will scale $\varepsilon$ with the grid (Section~\ref{sec:vortex}).
+
+\subsection{TENO}
+The TENO5 scheme \cite{Fu2016} uses the same quantities to make a decision,
+\begin{equation}\gamma_k=\left(1+\frac{\tau_5}{\beta_k+\varepsilon}\right)^6,\quad\chi_k=\frac{\gamma_k}{\sum_m\gamma_m},\quad\delta_k=\begin{cases}0&\chi_k<C_T\\1&\text{otherwise}\end{cases},\quad\omega_k=\frac{\delta_kd_k}{\sum_m\delta_md_m}.\label{eq:teno}\end{equation}
+Since $\sum_k\chi_k=1$, at least one $\chi_k\ge1/3$, so a stencil always survives. The cut-off $C_T$ is not a universal constant (Chapter~\ref{ch:lit}), and it is treated here as an experimental factor with levels $10^{-4}$ to $10^{-7}$; the default is $10^{-5}$. For evaluation in floating point the ratios $\gamma_k$ are divided by the largest before raising to the sixth power, which avoids overflow when $\varepsilon$ is small.
+
+Figure~\ref{fig:weights} shows the three weightings on the same data. WENO-JS weights wander from their optimal values throughout the smooth regions. WENO-Z weights stay close. TENO weights equal them exactly until a stencil touches the jump.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.88\linewidth]{weights}
+\caption[Nonlinear weights for a profile with a jump]{Nonlinear weights for a profile with one jump (left). Dotted lines are the optimal values $0.1,0.6,0.3$. The departure of the weights from those lines in smooth regions is a direct source of numerical dissipation. Computed for this proposal.}\label{fig:weights}\end{figure}
+
+\subsection{Spectral resolution}
+The approximate dispersion relation of Pirozzoli \cite{Pirozzoli2006} measures what a nonlinear scheme does to a single wave. Figure~\ref{fig:adr} gives it for the schemes used here, and Table~\ref{tab:ppw} converts it to resolution. MUSCL needs 9.8 cells per wavelength to keep the dissipation error below 5\% of the exact phase; WENO-Z and TENO need fewer than five. This factor of two is the entire case for high order. Whether it survives division by cost, and contact with a shock, is the subject of this proposal.
+
+\begin{figure}[!htbp]\centering\includegraphics[width=.84\linewidth]{adr}
+\caption[Approximate dispersion relation of the reconstructions]{Approximate dispersion relation of the four reconstructions. Left: dispersion (exact: diagonal). Right: dissipation (exact: zero). TENO coincides with its background linear scheme up to high wavenumber. Computed for this proposal by the method of \cite{Pirozzoli2006}.}\label{fig:adr}\end{figure}
+
+\begin{table}[!htbp]\centering\caption[Cells per wavelength for five per cent error]{Cells per wavelength needed to hold dispersion and dissipation errors below 5\% of $k\Delta x$}\label{tab:ppw}\small
+\begin{tabular}{@{}lccccc@{}}\toprule
+&MUSCL&WENO5-JS&WENO5-Z&TENO5&linear fifth order\\\midrule
+dispersion&4.9&5.3&4.5&4.2&4.2\\dissipation&9.8&5.8&4.7&4.6&4.6\\\bottomrule\end{tabular}\end{table}
+
+\section{Where Formal Order Is Lost}\label{sec:orderloss}
+The phrase ``fifth-order finite-volume scheme'' needs four qualifications here.
+\begin{enumerate}
+\item \textbf{One flux per face.} Equation~\eqref{eq:fv} with a single flux evaluation from face-averaged states is second-order accurate for nonlinear multidimensional flow \cite{Zhang2011}. The leading error is derived in Appendix~\ref{app:quad}. A fourth-order transverse correction \cite{Buchmuller2014} is implemented as an option on Cartesian grids and tested in Section~\ref{sec:vortex}.
+\item \textbf{Shocks.} Downstream of a captured shock every scheme is first-order in general \cite{Casper1998}.
+\item \textbf{Grid stretching.} The coefficients of equations~\eqref{eq:muscl}--\eqref{eq:beta} assume uniform spacing. On a smoothly stretched grid this adds an error proportional to the change in spacing from cell to cell. Stretching ratios are limited to 1.08 and recorded.
+\item \textbf{Walls and viscous terms.} Mirror ghost cells at curved or no-slip walls and compact viscous fluxes are second-order.
+\end{enumerate}
+The method is accordingly described as one with \emph{fifth-order reconstruction}, not as a fifth-order method.
+
+\section{Numerical Flux}
+\subsection{HLLC}
+All runs use the HLLC flux \cite{Toro1994} with Einfeldt's wave-speed estimates \cite{Einfeldt1988},
+\begin{equation}S_L=\min(u_{n,L}-a_L,\ \tilde u_n-\tilde a),\qquad S_R=\max(u_{n,R}+a_R,\ \tilde u_n+\tilde a),\end{equation}
+where tildes denote Roe averages, and contact speed
+\begin{equation}S_*=\frac{p_R-p_L+\rho_Lu_{n,L}(S_L-u_{n,L})-\rho_Ru_{n,R}(S_R-u_{n,R})}{\rho_L(S_L-u_{n,L})-\rho_R(S_R-u_{n,R})}.\end{equation}
+HLLC resolves contacts and shear waves aligned with the grid exactly, which is essential for boundary layers and slip lines.
+
+\subsection{Shock-stabilised hybrid}\label{sec:sensor}
+Because HLLC is prone to shock instability \cite{Quirk1994}, it is blended to HLLE at strong shocks. A cell is flagged when the pressure jump to any face neighbour exceeds a threshold,
+\begin{equation}\max_{\mathrm{nb}}\frac{|p_{\mathrm{nb}}-p|}{\min(p_{\mathrm{nb}},p)}>\epsilon_s,\label{eq:sensor}\end{equation}
+and HLLE is used at all its faces. The default is $\epsilon_s=1$, which triggers at strong shocks only and leaves slip lines, boundary layers and weak shocks to HLLC. The sensor sees cell averages, not reconstructed states, so it is identical for every reconstruction. A low-dissipation modified HLLC \cite{Fleischmann2020} and SLAU2 \cite{Kitamura2013} are alternatives in the flux study.
+
+The default is provisional. On a Mach 6 cylinder the same sensor altered the wake at a threshold of 2 but hardly at 10 (Section~\ref{sec:prior}). Yet the strongest shock in the canonical inlet raises the pressure only about fourfold, so a threshold of 10 would leave plain HLLC in the duct. Such settings have changed double-cone separation and heating \cite{Tramel2009}. The threshold is therefore varied, and a map of flagged cells is saved with every solution.
+
+\section{Positivity}
+If a reconstructed state has non-positive density or pressure, the reconstruction must be limited. Two devices are compared: reversion of the face to first order, used in the pilot computations, and the scaling limiter of Zhang and Shu \cite{ZhangShu2010,ZhangShu2012}, which moves the state towards the cell average only as far as necessary,
+\begin{equation}\hat{\bU}=\bar{\bU}+\theta(\bU^{L,R}-\bar{\bU}),\qquad\theta\in[0,1].\end{equation}
+Every activation is counted. A run in which the limiter acts throughout the interaction region is not a high-order run there, whatever its label.
+
+\section{Time Integration}
+Unsteady flows are advanced with the three-stage, third-order strong-stability-preserving Runge--Kutta method \cite{ShuOsher1988,Gottlieb2001},
+\begin{align}\bU^{(1)}&=\bU^n+\Delta t\,\mathcal R(\bU^n),\\\bU^{(2)}&=\tfrac34\bU^n+\tfrac14\left(\bU^{(1)}+\Delta t\,\mathcal R(\bU^{(1)})\right),\\\bU^{n+1}&=\tfrac13\bU^n+\tfrac23\left(\bU^{(2)}+\Delta t\,\mathcal R(\bU^{(2)})\right).\end{align}
+The same integrator is used with every reconstruction, so that time integration is not a hidden variable. The time step satisfies the combined convective and viscous limit
+\begin{equation}\Delta t=\mathrm{CFL}\,\min_{ij}\left[\frac{|u_\xi|+a|\nabla\xi|+|u_\eta|+a|\nabla\eta|}{|\Omega|}+\frac{2\gamma\mu}{\rho\,\mathrm{Pr}}\left(\frac1{\Delta_\xi^2}+\frac1{\Delta_\eta^2}\right)\right]^{-1},\label{eq:dt}\end{equation}
+with $\mathrm{CFL}=0.5$. For steady turbulent cases, where wall cells make explicit steps prohibitive, an implicit lower--upper symmetric Gauss--Seidel relaxation is added; the residual, and hence the converged solution, is unchanged by it.
+
+\begin{algorithm}[!htbp]\caption{Residual evaluation with interchangeable reconstruction}\label{alg:res}
+\KwIn{cell averages $\bar{\bU}$; scheme $\in\{$MUSCL, WENO-Z, TENO$\}$; sensor threshold $\epsilon_s$}\KwOut{residual $\mathcal R$; limiter activity count}
+fill ghost cells; flag shock cells by \eqref{eq:sensor}\;
+\ForEach{grid direction}{\ForEach{face $f$ \emph{in parallel}}{
+gather six-cell stencil\;
+\eIf{scheme = MUSCL}{reconstruct primitive variables by \eqref{eq:muscl}\;}{form Roe average; project to characteristics; reconstruct four scalars; project back\;}
+\If{density or pressure not positive}{limit the state; increment counter\;}
+$\hat{\bF}_f\gets$ HLLE if either neighbour is flagged, else HLLC\;}}
+add viscous fluxes by central differences\;
+\ForEach{cell \emph{in parallel}}{accumulate \eqref{eq:fv}\;}
+\end{algorithm}
+
+\section{Viscous Terms and Turbulence Closure}
+Velocity and temperature gradients at a face are computed from the two adjacent cells in the normal direction and from averaged central differences in the transverse direction. This is second-order and compact. A fourth-order alternative is implemented for the sensitivity study, to test whether viscous discretisation limits the high-order schemes in the boundary layer.
+
+For the turbulent cases of the research extension the Favre-averaged equations are closed with the SST and Wilcox $k$--$\omega$ models. Turbulence variables are advected with second-order reconstruction in all runs, so that the comparison remains one of mean-flow order. Baurle and co-workers found that these two models erred in opposite directions for a back-pressured isolator \cite{Baurle2013}, so together they bracket closure uncertainty.
+
+\enlargethispage{\baselineskip}\section{Boundary Conditions}
+Three layers of ghost cells serve the five-cell stencil.
+\begin{itemize}[itemsep=0pt,topsep=2pt]
+\item \textbf{Supersonic inflow:} all variables prescribed.
+\item \textbf{Slip wall:} density, pressure and tangential velocity mirrored, normal velocity reflected.
+\item \textbf{No-slip wall:} both velocity components reflected; temperature mirrored if adiabatic, or set to $2T_w-T$ (kept positive) if isothermal.
+\item \textbf{Zero-thickness cowl:} a grid line is treated as a two-sided wall. Stencils that would cross it use mirrored cells, so nothing leaks through.
+\item \textbf{Isolator exit:} all variables extrapolated where the axial Mach number is at least one; elsewhere static pressure is set to $\pb$ and the rest extrapolated.
+\end{itemize}
+The exit reflects pressure waves, so in unsteady cases the duct is extended, a sponge layer is added and its influence tested.

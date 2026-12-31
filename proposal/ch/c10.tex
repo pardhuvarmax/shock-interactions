@@ -1,0 +1,55 @@
+\chapter{Expected Results, Hypotheses and Risks}\label{ch:hyp}
+\first{A}{proposal} should say in advance what it expects, so that results can contradict it. This chapter states testable hypotheses, explains how each could fail and what the failure would mean, anticipates objections, and analyses risk. Hypotheses 1 and 2 were sharpened by the pilot; they still have to be tested on independent cases with stated uncertainty.
+
+\section{Testable Hypotheses}
+\begin{hyp}[Rate and constant] For every quantity controlled by a captured shock, all three reconstructions converge at an observed order between 0.7 and 1.5, and differ by less than 0.3 from one another; the benefit of higher order appears in the error constant. (RQ1; B1, B3--B5, P1.)\end{hyp}
+\begin{hyp}[Separation] On grids too coarse to resolve the separating shear layer, second-order reconstruction underpredicts laminar separation length by more than fifth-order reconstruction does, and for TENO by enough to exceed the break-even threshold \eqref{eq:be}. (RQ2; B4, B5.)\end{hyp}
+\begin{hyp}[Strength] The advantage of higher order at equal cost increases with interaction strength while the flow remains attached or mildly separated, and falls once error from the captured shocks dominates error from the shear layer. (RQ2; Stage 2.)\end{hyp}
+\begin{hyp}[Peak heating] For type IV interference the equal-cost advantage of higher order is larger for peak heat flux than for peak pressure, because heating depends on the shear layers that bound the jet. (RQ2; B3.)\end{hyp}
+\begin{hyp}[Position before structure] In a back-pressured isolator, changing reconstruction order alters shock-train position by more than its own uncertainty but alters structure, after alignment, by less. (RQ3; P3.)\end{hyp}
+\begin{hyp}[Unstart] The unstart back-pressure differs between second- and fifth-order reconstruction at equal grid, and the difference is smaller at equal cost. (RQ3; P4.)\end{hyp}
+\begin{hyp}[Components] For at least one quantity of interest, changing the shock sensor or flux has a larger effect than changing reconstruction from MUSCL to WENO-Z; the TENO cut-off $C_T$ has the smallest effect of the factors studied. (RQ4; Stage 3.)\end{hyp}
+\begin{hyp}[Modelling dominates in turbulent flow] For the turbulent isolator, the difference between turbulence closures exceeds that between reconstructions by a factor of at least three; for laminar interactions the order is reversed. (RQ5; Stage 5.)\end{hyp}
+
+\section{Interpretation of Possible Outcomes}
+\begin{itemize}
+\item \textbf{Higher order pays everywhere.} Hypothesis 3 fails in the favourable direction. The result would contradict the one-dimensional evidence \cite{Greenough2004} and call for an explanation through the dimension factor in \eqref{eq:be}.
+\item \textbf{Higher order pays nowhere.} Hypotheses 2 and 4 fail. The practical message would be to spend the budget on grid.
+\item \textbf{The answer changes with the quantity.} This is the most likely outcome and the most useful. It would be reported as a decision table.
+\item \textbf{Modelling swamps numerics throughout.} The question would then be moot for turbulent isolators at present, and the project would have established that with numbers.
+\item \textbf{High-order runs do not converge.} Fine-grid separated flows can develop motion that never decays \cite{Gnoffo2001}, and the TENO pilot runs show residual unsteadiness. If its amplitude exceeds the difference between schemes, time-averaged quantities replace steady ones and the variability is included in the uncertainty.
+\end{itemize}
+
+\section{Anticipated Objections and Responses}
+Table~\ref{tab:obj} sets out the objections most likely to be raised.
+
+\begin{table}[H]\centering\caption{Anticipated objections and prepared responses}\label{tab:obj}\small
+\begin{tabularx}{\linewidth}{@{}L{5.6cm}Y@{}}\toprule\thd{Objection}&\thd{Response}\\\midrule
+``High-order schemes have been compared with MUSCL many times.''&At equal grid, usually on error norms or by eye. The comparison here is at equal cost, on engineering quantities, with convergence demonstrated.\\\addlinespace
+``Order has been varied for hypersonic flows before.''&Yes, and the findings conflict (Section~\ref{ch:lit}). Total cost was not matched, and unstart was not studied.\\\addlinespace
+``Your fifth-order scheme is not fifth-order.''&Correct, and stated (Section~\ref{sec:orderloss}). It is what most multidimensional finite-volume codes implement. The corrected form is tested as a variant.\\\addlinespace
+``A two-dimensional isolator is not an isolator.''&Agreed. Sidewalls change length by a factor of about two \cite{Gillespie2023}. Two-dimensional results are used to rank schemes, not to predict engines.\\\addlinespace
+``The turbulence model matters more.''&Probably; one study shows it can \cite{Baurle2013}. Stage~5 measures by how much. The laminar cases are free of that confounder.\\\addlinespace
+``Cost depends on the implementation.''&Hence the explicit cost ratio $R$ in \eqref{eq:be}, three measures of cost, and timing on several machines. Readers can insert their own $R$.\\\addlinespace
+``TENO results depend on $C_T$.''&$C_T$ is a factor in the design, not a hidden constant.\\\addlinespace
+``The fine-grid reference favours one scheme.''&References combine extrapolations from different schemes, and their disagreement enters the uncertainty.\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Risk Analysis}
+Table~\ref{tab:risk} is the risk register.
+
+\begin{table}[H]\centering\caption{Risk register}\label{tab:risk}\small
+\begin{tabularx}{\linewidth}{@{}L{5.1cm}ccY@{}}\toprule\thd{Risk}&\thd{L}&\thd{I}&\thd{Mitigation}\\\midrule
+Coding error mistaken for a scheme effect&M&H&Shared code path; independent Julia version; cross-check with Eilmer\\
+High-order runs unstable at strong shocks&M&H&Hybrid flux; positivity limiter; report failure rate as a result\\
+Limiter activity makes high-order runs low-order&M&M&Activity logged per run; scaling limiter preferred to reversion\\
+Steady flows do not converge, including on finer grids only&H&M&Convergence flag on every run; probe histories; time averaging; amplitude included in uncertainty\\
+Shock train drifts and never settles&M&H&Drift rate measured; fixed observation window; both directions of approach\\
+Explicit viscous runs too slow&M&M&Implicit relaxation; accelerator; fewer Mach numbers\\
+Published experimental conditions incomplete or inconsistent&M&M&Rely on cross-code and grid-converged references; state limits\\
+A closely related study appears first&M&M&Early preprint of the interaction benchmarks at M2\\
+Dual-solution branch mistaken for scheme error&L&H&Two parameter paths; canonical inlet kept outside the domain\\\bottomrule
+\end{tabularx}\\[2pt]{\footnotesize L = likelihood, I = impact; H = high, M = medium, L = low.}\end{table}
+
+\section{Ethical and Safety Considerations}
+The project is computational and involves no human participants, animals or personal data. Air-breathing hypersonic propulsion has civil uses, notably reusable access to space, and military ones. The work is confined to generic geometries, published conditions and numerical method; it contains no fuel, combustor, materials, guidance or vehicle design. All output is intended for open publication. The chief obligation is integrity of comparison: fixed rules, reported failures and no selective presentation of the grids or quantities that flatter a scheme.

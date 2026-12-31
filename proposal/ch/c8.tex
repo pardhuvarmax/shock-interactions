@@ -1,0 +1,101 @@
+\chapter{Verification, Validation and Experimental Design}\label{ch:vv}
+\first{C}{onfidence} is built in layers. A result for a back-pressured inlet means nothing unless the same code reproduces a separation bubble; that means nothing unless it resolves an isolated shock and a smooth vortex. This chapter defines the layers, the reference available at each, and the design by which the effect of one component is separated from the rest.
+
+\section{Hierarchy of Test Cases}
+The cases form three levels, from verification to back-pressured flow (Figure~\ref{fig:pyramid}). Table~\ref{tab:cases} lists them with the purpose and the reference of each.
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[t/.style={align=center,font=\footnotesize,text width=6.8cm}]
+\fill[navy!14,draw=navy] (0,0)--(12,0)--(10.4,1.35)--(1.6,1.35)--cycle;
+\fill[teal!14,draw=teal] (1.72,1.45)--(10.28,1.45)--(8.68,2.8)--(3.32,2.8)--cycle;
+\fill[gold!18,draw=gold] (3.44,2.9)--(8.56,2.9)--(7.05,4.17)--(4.95,4.17)--cycle;
+\fill[brick!18,draw=brick] (5.05,4.27)--(6.95,4.27)--(6,5.1)--cycle;
+\node[t] at (6,.67) {\textbf{V: verification}\\smooth flow, Riemann problems, conservation, free stream};
+\node[t,text width=5.6cm] at (6,2.1) {\textbf{B: interaction benchmarks}\\reflection, type IV, laminar separation};
+\node[t,text width=3.1cm] at (6,3.45) {\textbf{P1--P2: inlet}\\started flow};\node[font=\scriptsize] at (6,4.52) {\textbf{P3--P4}};
+\node[lab,anchor=west] at (12.2,.67) {exact};\node[lab,anchor=west,align=left] at (10.9,2.1) {exact, measured,\\cross-code};\node[lab,anchor=west,align=left] at (9.2,3.5) {shock relations,\\grid-converged};\node[lab,anchor=west,align=left] at (7.6,4.75) {back-pressure and unstart:\\cross-scheme, trends};
+\end{tikzpicture}
+\caption[Verification and validation hierarchy]{Verification and validation hierarchy, with the kind of reference available at each level. The strength of the reference decreases upwards, which is why the base must be complete before the top is attempted.}\label{fig:pyramid}\end{figure}
+
+\begin{table}[!htbp]\centering\caption{Test cases, purpose and reference}\label{tab:cases}\small
+\begin{tabularx}{\linewidth}{@{}lL{4.6cm}YL{4.0cm}@{}}\toprule
+&\thd{Case}&\thd{Purpose}&\thd{Reference}\\\midrule
+V1&Linear advection with critical points&Design order of reconstruction&Exact\\
+V2&Isentropic vortex \cite{Shu1998}&Order for a nonlinear 2D system&Exact\\
+V3&Sod, Lax, 123, blast waves \cite{Woodward1984}&Shocks, contacts, positivity&Exact Riemann; fine grid\\
+V4&Shock--entropy wave \cite{ShuOsher1988}&Smooth structure behind a shock&Fine grid\\
+V5&Free stream on a distorted grid&Metric consistency&Exact\\
+V6&Manufactured viscous solution&Order of viscous terms&Exact\\\addlinespace
+B1&Double Mach reflection \cite{Woodward1984}&Triple point, slip line, wall jet&Fine grid, two schemes\\
+B2&Shock reflection from a wedge, $M=2.9$--$5$&Regular/Mach transition; branch selection&Criteria of Section~\ref{sec:rr}\\
+B3&Type IV interference on a cylinder, $M=8$&Jet thickness, peak pressure and heating&Wieting \& Holden \cite{Wieting1989}\\
+B4&Impinging shock, laminar plate, $M=2$&Separation length&\cite{Hakkinen1959,Katzer1989}; tabulated DNS \cite{Yao2007}\\
+B5&Compression corner, $M=7.7$, 8--12$^\circ$&Hypersonic separation and heating&Hao et al.\ \cite{Hao2021}; Eilmer \cite{Gibbons2023}\\
+B6&Impinging shock, turbulent plate, $M=5$&Closure against scheme&Sch\"ulein \cite{Schulein2006}\\
+B7&Hollow cylinder--flare, $M=9.9$, axisymmetric&Hypersonic separation, measured&Chanetz et al.\ \cite{Chanetz1998}\\\addlinespace
+P0&Laminar channel shock train, $M=2$&Cheapest back-pressured case; outlet treatment&Numerical, \cite{GillespieThesis}\\
+P1&Canonical inlet, inviscid&Pattern through many reflections&Oblique-shock relations\\
+P2&Canonical inlet, viscous, started&Separation inside the duct&Grid-converged\\
+P3&Isolator with back-pressure&Train position and structure&Cross-scheme; \cite{Waltrup1973,Baurle2013}\\
+P4&Unstart and restart&Critical $\pb$, hysteresis&Cross-scheme bracket\\\bottomrule
+\end{tabularx}\end{table}
+
+\subsection{Notes on individual cases}
+\textbf{B2} is run along two parameter paths, one approaching the dual-solution domain from regular and one from Mach reflection. A scheme that jumps branch early is reporting on its own dissipation.
+
+\textbf{B3} is the most severe test of resolution. The jet that strikes the lip is a small fraction of the nose radius in width, and the peak it produces is narrower still.
+
+\textbf{B4} is the first case in which the whole question can be asked. The flow is laminar, two-dimensional, cheap, and measured, and separation length is sensitive to dissipation. A pilot version is reported in Section~\ref{sec:pilotsbli}. Published separation lengths at the pilot condition exist only as plotted curves in the sources we could read, so a second condition is added, $M=2$, $\mathrm{Re}=3\times10^5$ and pressure ratio 1.48, for which Yao and co-workers print separation and reattachment on two grids \cite{Yao2007}.
+
+\textbf{B5} is limited to $12^\circ$ because at the conditions of \cite{Hao2021} the two-dimensional flow is globally unstable beyond 12--13$^\circ$ with a cold wall. Equation~\eqref{eq:alpha} is evaluated for each case.
+
+\textbf{B7} was chosen because separation and reattachment were measured with stated uncertainty, at $0.76\pm0.01$ and $1.34\pm0.015$ cylinder lengths \cite{Chanetz1998}. It needs the axisymmetric source terms. The flow is slightly rarefied and the Reynolds number is low, so it is a check, not a severe test.
+
+\textbf{P0} is a laminar channel at Mach 2, $\mathrm{Re}_\theta=200$ and back-pressure ratio 1.8, computed by Gillespie on $1800\times175$ points \cite{GillespieThesis}. Channels shorter than 40 half-heights did not contain the train. The case has no experiment, and is used to settle the outlet treatment and to rehearse the comparison of schemes before the viscous inlet is attempted. The shift caused by the outlet condition must be smaller than any difference claimed between schemes.
+
+\textbf{Public inlet data.} The first choice for validation is NASA TP-3502, by Emami and co-workers: a planar inlet and isolator at Mach 4 with mechanical back-pressure, measured inflow boundary layers and several isolator lengths, freely available \cite{Emami1995}. Its duct is only about five throat heights wide, so side-wall effects are not negligible. Reinartz and co-workers combined computation and experiment for a hypersonic inlet isolator \cite{Reinartz2003}, but the test conditions could not be obtained. Baurle and co-workers document a Mach 2.5 isolator of $1\times2$ inch section with back-pressure \cite{Baurle2013}. The DLR Mach 7 inlet has throttled data at two Reynolds numbers \cite{Hohn2021} but is three-dimensional, with converging sidewalls. The Mach 10 inlet often cited in this context, NASA TP-3476 \cite{Holland1995}, is a three-dimensional sidewall-compression design and is \emph{not} a suitable reference for two-dimensional work.
+
+\section{Factors and Levels}\label{sec:factors}
+A full factorial over Table~\ref{tab:factors} would need more than two million runs. The design is therefore staged, with each stage answering one research question.
+\begin{enumerate}
+\item \textbf{Order and constant} (RQ1). Three reconstructions, four grids, six cases (B1, B3, B4, B5, P1, P2): 72 runs.
+\item \textbf{Interaction strength} (RQ2). Four incident-shock strengths and four ramp angles, three reconstructions, four grids: 96 runs. The equal-cost comparison is obtained by interpolation along each error--cost curve.
+\item \textbf{Component attribution} (RQ4). One factor at a time about the baseline: two further fluxes, two further sensor thresholds and one further positivity device for each reconstruction, and three further cut-offs for TENO, giving 18 variants on two cases and two grids: 72 runs.
+\item \textbf{Shock train and unstart} (RQ3). Three reconstructions, three Mach numbers, eight back-pressure levels, each at equal grid and at equal cost: 144 run segments, plus bisection.
+\item \textbf{Modelling effects} (RQ5). Four changes (gas model, two wall temperatures, closure) on two cases with two reconstructions: 16 runs.
+\end{enumerate}
+The total is about 400 runs or segments, most of them small.
+
+\begin{table}[!htbp]\centering\caption{Factors and levels}\label{tab:factors}\small
+\begin{tabularx}{\linewidth}{@{}L{3.7cm}Yc@{}}\toprule\thd{Factor}&\thd{Levels}&\thd{Count}\\\midrule
+Reconstruction&\underline{MUSCL}; WENO-Z; TENO5&3\\
+Grid&four levels; plus the grid of equal cost for MUSCL&5\\
+Interaction strength&incident-shock pressure ratio 1.2, 1.4, 1.6, 1.8; ramp angle 6, 8, 10, 12$^\circ$&4 + 4\\
+Riemann flux&\underline{HLLC--HLLE hybrid}; modified HLLC; SLAU2&3\\
+Sensor threshold $\epsilon_s$&\underline{1}; 3; 10&3\\
+TENO cut-off $C_T$&$10^{-4}$; \underline{$10^{-5}$}; $10^{-6}$; $10^{-7}$&4\\
+Positivity device&\underline{scaling limiter}; first-order reversion&2\\
+Mach number&5; \underline{6}; 7&3\\
+Back-pressure&about eight levels per sweep, then bisection&8\\
+Gas model&\underline{calorically perfect}; thermally perfect&2\\
+Wall temperature $T_w/T_t$&\underline{adiabatic}; 0.5; 0.2&3\\
+Turbulence closure&\underline{SST}; Wilcox $k$--$\omega$&2\\\bottomrule
+\end{tabularx}\\[2pt]{\footnotesize Baseline levels are underlined.}\end{table}
+
+\section{Acceptance Criteria}
+Table~\ref{tab:accept} lists the criteria that must be met before Stage 1 begins. Some have already been met by the pilot code (Chapter~\ref{ch:pilot}).
+
+\begin{table}[!htbp]\centering\caption{Acceptance criteria for the verification level}\label{tab:accept}\small
+\begin{tabularx}{\linewidth}{@{}lY@{}}\toprule
+V1&Observed order within 0.1 of 5 for WENO-Z and TENO, including the maximum norm at critical points; within 0.1 of 2 in $L^1$ for MUSCL\\
+V2&Order near 2 for MUSCL; order reduction with one flux per face reproduced; order of at least 4 restored for TENO by the transverse correction; order of at least 4 for WENO-Z with grid-scaled $\varepsilon$, with shocked cases unchanged\\
+V3&Shock and contact positions within one cell of exact; no negative density or pressure in cell averages\\
+V5&Free-stream error below $10^{-12}$ after $10^4$ steps\\
+all&Mass, momentum and energy budgets closed to $10^{-12}$ relative\\\bottomrule
+\end{tabularx}\end{table}
+
+\section{Statistical Treatment}\label{sec:stat}
+The computations are deterministic, but three sources of variability need care. The position of a shock relative to grid lines changes captured quantities slightly; for key cases the grid is shifted by fractions of a cell and the spread reported. Quantities obtained by differentiating or fitting a shock position are quoted with their extraction length, since below some length they measure noise (Section~\ref{sec:prior}). Unsteady trains are averaged over at least 50 periods of the dominant motion where affordable, with confidence intervals from block averaging. And a difference between two schemes is called significant only when it exceeds the sum of their uncertainty bands.
+
+\section{Pre-Registration of Analysis}
+The extraction rules of Chapter~\ref{ch:cost}, the hypotheses of Chapter~\ref{ch:hyp} and the run list will be fixed in the public repository before Stage 1. The purpose is simple: when many schemes, grids and quantities are available, it is easy to find a combination that favours a preferred conclusion.
