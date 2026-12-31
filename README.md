@@ -3,7 +3,7 @@
 
 Fifth-order shock-capturing schemes resolve more per cell than second-order ones, but they cost more, and behind a captured shock every scheme converges at about first order. So for the flows that decide whether a scramjet inlet works, is the extra order worth its price?
 
-This repository holds a two-dimensional finite-volume solver in which **only the reconstruction changes**, the pilot runs made with it, every script and figure, and a 77-page research proposal built on them.
+This repository holds a two-dimensional finite-volume solver in which **only the reconstruction changes**, the pilot runs made with it, every script and figure, and a 78-page research proposal built on them.
 
 ![Mach 6 inlet: pressure, Mach number and wall pressure.](figures/inlet.png)
 *The canonical inlet at Mach 6, inviscid. Top: static pressure. Centre: Mach number. Bottom: wall pressure from two schemes. The three-shock pattern repeats along the isolator.*
@@ -13,9 +13,9 @@ This repository holds a two-dimensional finite-volume solver in which **only the
 ## Main findings
 
 1. **The answer depends on the interaction.** At equal cost, higher order gave nothing for the inviscid inlet, a marginal gain for the double Mach reflection, and a clear gain for a coarse-grid laminar separation.
-2. **TENO pays on coarse grids for separation length.** At 183 core-seconds its error is 1.6 to 2.3 times smaller than that of MUSCL, whichever converged value is assumed.
-3. **That advantage fades with refinement.** At 1487 core-seconds the factor is 1.1 to 1.7. This comes from runs added after the proposal; see [What the added runs change](#what-the-added-runs-change).
-4. **WENO-Z, of the same formal order, does not clearly pay.** Its factor is 1.3 to 1.5 on the coarsest grid and about 1 after that. "Order" is too coarse a label.
+2. **TENO pays on coarse grids.** For separation length its error is half that of MUSCL at equal cost, up to a budget of about 500 core-seconds.
+3. **That advantage ends with refinement.** From about 1500 core-seconds the schemes cannot be told apart. The finest results of the three are 0.4775, 0.4776 and 0.4778.
+4. **WENO-Z, of the same formal order, does not clearly pay at any budget.** "Order" is too coarse a label.
 5. **A "fifth-order" finite-volume scheme with one flux per face is second-order** in smooth two-dimensional flow. A transverse correction restores the order.
 6. **The cost ratio decides.** Here a fifth-order step costs 2 times a second-order one. A published study with a ratio near 6 reached the opposite verdict for one-dimensional problems, and both can be right.
 
@@ -25,7 +25,7 @@ This repository holds a two-dimensional finite-volume solver in which **only the
 - [Repository layout](#repository-layout)
 - [The solver](#the-solver)
 - [Results](#results)
-- [What the added runs change](#what-the-added-runs-change)
+- [What the finer grids showed](#what-the-finer-grids-showed)
 - [The canonical inlet](#the-canonical-inlet)
 - [Verification](#verification)
 - [Reproducing the results](#reproducing-the-results)
@@ -81,13 +81,13 @@ All options are listed at the top of `src/hoss.cpp`.
 | Path | Contents |
 |---|---|
 | `src/hoss.cpp` | The solver, one file. |
-| `cases/cases.txt` | All 60 runs, one line each. |
+| `cases/cases.txt` | All 65 runs, one line each. |
 | `scripts/run_cases.py` | Runs a case, a group or everything, and can compare with the stored fields. |
 | `python/schemes_1d.py` | The four reconstructions in one dimension: dispersion, advection, shock tubes, weights. Independent of the solver. |
 | `python/shock_relations.py` | Exact oblique-shock relations, inlet geometry, starting limits. |
 | `python/figures_theory.py` | Figures of exact theory. |
 | `python/vortex_table.py`, `double_mach.py`, `inlet.py`, `laminar_interaction.py` | Analysis and figures of each case. |
-| `python/separation_limits.py` | Extrapolated separation length and error at equal cost, including the added runs. |
+| `python/separation_limits.py` | Extrapolated separation length, error at equal cost, drift in time. |
 | `python/prior_work.py` | Two figures drawn from the [bow-shock](https://github.com/pardhuvarmax/hypersonic-shock-geometry) and [n-body](https://github.com/pardhuvarmax/n-body) repositories. |
 | `python/fields.py`, `style.py` | Reader for solver output, plot style. |
 | `data/fields/` | Final field of every run with one, in full precision, xz-compressed. |
@@ -214,13 +214,34 @@ A shock at 32.6° strikes a laminar boundary layer at Mach 2 and Re = 2.96 x 10�
 | MUSCL | 100 x 60 | 0.844 | 1.217 | 0.373 | 82 |
 | | 140 x 84 | 0.818 | 1.251 | 0.433 | 227 |
 | | 200 x 120 | 0.805 | 1.269 | 0.464 | 671 |
-| | **280 x 168 (added)** | 0.801 | 1.275 | **0.474** | 1877 |
+| | 280 x 168 | 0.801 | 1.275 | 0.474 | 1877 |
+| | 400 x 240 | 0.800 | 1.278 | **0.478** | 5599 |
 | WENO5-Z | 100 x 60 | 0.803 | 1.245 | 0.442 | 195 |
 | | 140 x 84 | 0.803 | 1.261 | 0.458 | 520 |
-| | **200 x 120 (added)** | 0.801 | 1.272 | **0.471** | 1463 |
+| | 200 x 120 | 0.801 | 1.272 | 0.471 | 1463 |
+| | 280 x 168 | 0.799 | 1.277 | **0.478** | 4220 |
 | TENO5 | 100 x 60 | 0.798 | 1.250 | 0.452 | 183 |
 | | 140 x 84 | 0.798 | 1.268 | 0.470 | 519 |
 | | 200 x 120 | 0.800 | 1.273 | 0.474 | 1487 |
+| | 280 x 168 | 0.799 | 1.277 | **0.478** | 4039 |
+
+![Separation length against grid and cost.](figures/sblicost.png)
+*Bubble length against cell size (left) and cost (right). Band: range of the extrapolated limits.*
+
+The converged length is **0.483 ± 0.004**, the mean of the MUSCL and WENO-Z extrapolations from their three finest grids. Ratio of the MUSCL error to that of the other scheme at equal cost, for the lower end, middle and upper end of that range (above 1 means the higher-order scheme wins):
+
+| Budget (core-s) | Scheme | 0.479 | 0.483 | 0.488 |
+|---|---|---|---|---|
+| 183 | TENO5 | 2.1 | **2.0** | 1.9 |
+| 519 | TENO5 | 2.6 | **2.1** | 1.8 |
+| 1487 | TENO5 | 1.3 | 1.2 | 1.1 |
+| 4039 | TENO5 | 2.1 | 1.2 | 1.1 |
+| 195 | WENO5-Z | 1.5 | 1.4 | 1.4 |
+| 520 | WENO5-Z | 1.1 | 1.1 | 1.0 |
+| 1463 | WENO5-Z | 0.9 | 0.9 | 0.9 |
+| 4220 | WENO5-Z | 1.7 | 1.2 | 1.1 |
+
+**The rows above 1400 core-seconds are not evidence of an advantage.** There the lengths being compared differ by less than 0.002, while each still drifts by about 0.003 after the time at which they are compared.
 
 On the coarsest grid MUSCL shortens the bubble by about a fifth. Numerical dissipation thickens the separating shear layer, as if the Reynolds number were lower. TENO has the separation *point* in place at once.
 
@@ -228,45 +249,30 @@ Compared with published values for the same case (read from plots, to about ±0.
 
 | Source | Type | separation | reattachment | length |
 |---|---|---|---|---|
-| this code, finest grids | computed | 0.80 | 1.27 | 0.47 |
+| this code, extrapolated | computed | 0.80 | 1.28 | 0.48-0.49 |
 | Katzer 1989, as replotted by Wasistho 1997 | computed | 0.79 | 1.22 | 0.43 |
 | Wasistho 1997 | computed | 0.79-0.81 | 1.20-1.22 | 0.41 |
 | Hakkinen et al. 1959 | measured | 0.86 (0.80-0.87) | 1.13 (1.10-1.18) | 0.26 (0.25-0.36) |
 
-The bubble here is 10 to 20% longer than in the earlier computations, and all three computations are clearly longer than the measurement. That difference is not explained. The errors in this section are therefore distances from the limit of *this code and model*, not from experiment.
+The bubble here is 12 to 18% longer than in the earlier computations, and all three computations are clearly longer than the measurement. That difference is not explained. The errors in this section are therefore distances from the limit of *this code and model*, not from experiment.
 
-## What the added runs change
+## What the finer grids showed
 
-The proposal judged the boundary-layer case from three grids for MUSCL and TENO and two for WENO-Z. Two runs were added for this repository: WENO-Z on 200 x 120 and MUSCL on 280 x 168 cells.
-
-![Separation length with the added runs.](figures/separation_extended.png)
-*Bubble length against cell size. Open symbols: added runs.*
-
-**The converged length is less certain than the proposal says.** It gives 0.484 ± 0.010, the mean of the MUSCL and TENO limits. Extrapolating each sequence of three grids now gives:
+The pilot stopped at 200 x 120 cells. Extrapolating each scheme from its own three grids then gave three different answers, and only finer grids settled it:
 
 | Sequence | observed order | limit |
 |---|---|---|
 | MUSCL, 100 to 200 | 2.1 | 0.491 |
 | MUSCL, 140 to 280 | 3.0 | 0.480 |
+| MUSCL, 200 to 400 | 3.3 | **0.479** |
 | WENO5-Z, 100 to 200 | 0.9 | 0.502 |
+| WENO5-Z, 140 to 280 | 1.6 | **0.488** |
 | TENO5, 100 to 200 | 5.3 | 0.474 |
+| TENO5, 140 to 280 | increments do not decrease | none |
 
-The orders range from 0.9 to 5.3, so none of these sequences is asymptotic. The MUSCL result on the finest grid already equals the supposed TENO limit. A fair statement is that the length lies between 0.474 and about 0.50.
-
-**Ratio of the MUSCL error to that of the other scheme at equal cost,** for four assumed converged lengths (above 1 means the higher-order scheme wins):
-
-| Budget (core-s) | Scheme | 0.476 | 0.484 | 0.490 | 0.500 |
-|---|---|---|---|---|---|
-| 183 | TENO5 | 2.3 | 2.0 | 1.8 | 1.6 |
-| 519 | TENO5 | 3.4 | 2.0 | 1.7 | 1.5 |
-| 1487 | TENO5 | 1.7 | 1.2 | 1.1 | 1.1 |
-| 195 | WENO5-Z | 1.5 | 1.4 | 1.4 | 1.3 |
-| 520 | WENO5-Z | 1.1 | 1.1 | 1.0 | 1.0 |
-| 1463 | WENO5-Z | 0.8 | 0.9 | 1.0 | 1.0 |
-
-So the proposal's statement that TENO halves the error at equal cost holds for the budgets it tested, within the range 1.5 to 3.4. It does not extend to the finest budget, where the gain is small. TENO is most useful where the grid is too coarse for MUSCL. Whether the advantage returns or vanishes on finer grids needs at least one more grid for each scheme.
-
-*The proposal reports 0.494 for the MUSCL limit because it assumed one refinement ratio for both steps. The exact ratios, 1.40 and 1.43, give 0.491.*
+- **TENO alone would have misled.** It seemed converged at 0.474. All three schemes pass that value on finer grids, TENO included.
+- **The gain has a reason to end.** It comes from the separating shear layer, which TENO treats with its full linear weights. Once MUSCL resolves the layer too, nothing is left to gain.
+- **Time matters as much as space.** Continuing the 200 x 120 runs from t = 20 to 35 lengthens the bubble by 0.0023 (MUSCL) and 0.0028 (TENO). The shift is nearly the same for both, so the comparison between them stands, but it sets a floor of about 0.003 on any claim.
 
 ## The canonical inlet
 
@@ -303,14 +309,14 @@ The geometry follows from four choices: Mach 6, ramps of 9° and 16°, both ramp
 | Skin friction ahead of the interaction | follows Blasius |
 | Linear advection | design order for all four schemes |
 | Vortex with transverse correction, TENO | order 4.9 |
-| Convergence in time, boundary-layer case | bubble length changes by less than 0.5% between t = 20 and 35 on the coarse grid |
+| Convergence in time, boundary-layer case | bubble length grows by 0.1 to 0.6% between t = 20 and 35 |
 
 ## Reproducing the results
 
 ```bash
 python3 scripts/run_cases.py --list
 python3 scripts/run_cases.py --group dmr --jobs 2 --check
-python3 scripts/run_cases.py --all --jobs 2 --check        # everything, about four core-hours
+python3 scripts/run_cases.py --all --jobs 2 --check        # everything, about nine core-hours
 python3 python/laminar_interaction.py                      # figures and table of one case
 ```
 
@@ -320,17 +326,17 @@ python3 python/laminar_interaction.py                      # figures and table o
 | `dmr` | 12 | double Mach reflection, 60 to 240 cells per unit length |
 | `inlet` | 2 | Mach 6 inlet, inviscid |
 | `sbli` | 16 | laminar interaction on three grids |
-| `sbli_added` | 2 | finer grids, added after the proposal |
+| `sbli_added` | 7 | finer grids and longer runs |
 
 - New output goes to `data/rerun/`. Stored fields are never overwritten.
-- **All 58 runs of the proposal were repeated from scratch for this repository.** Every stored field came back identical byte for byte, and every figure of the proposal was redrawn without a visible difference. Details are in [docs/reproducibility.md](docs/reproducibility.md).
+- **The 58 runs of the first four groups were repeated from scratch.** Every stored field came back identical byte for byte. The `sbli_added` runs were made once. Details are in [docs/reproducibility.md](docs/reproducibility.md).
 - Identical bytes need the flags of the `Makefile` and a similar compiler and processor. Other builds differ by rounding, of the order of 1e-11 in the double Mach reflection at 60 cells. Vortices on the slip line can amplify that on fine grids.
 - The WENO-Z constant is an option only in `bin/hoss_eps`. Making it variable in the main build changed the rounding of every WENO-Z run.
 
 ## Known limitations
 
 - **One code.** The bow-shock repository has an OpenFOAM cross-check. This one has none yet.
-- **Grids are coarse** by production standards, and the boundary-layer sequences are not asymptotic.
+- **Grids are coarse** by production standards. The three schemes agree on the finest boundary-layer grids, but their observed orders still differ.
 - **The steady cases do not converge to a steady residual with the higher-order schemes.** The density residual stalls while the bubble is steady to a fraction of a per cent.
 - **Two dimensions, laminar or inviscid, γ = 1.4.** No turbulence, vibration, dissociation or side walls.
 - **The central question is not answered yet.** No shock train, back-pressure or unstart has been computed. The outlet option in the solver is untested.
@@ -341,7 +347,7 @@ python3 python/laminar_interaction.py                      # figures and table o
 ## Lessons and dead ends
 
 1. **Comparing too early misleads.** At t = 9 the coarse TENO bubble was 8% shorter than at t = 20. All boundary-layer runs were continued.
-2. **A reference must not rest on one scheme.** TENO alone suggested a converged length of 0.474. MUSCL and WENO-Z both point higher.
+2. **A reference must not rest on one scheme.** TENO alone suggested a converged length of 0.474. The other two pointed higher, and finer grids proved them right.
 3. **"Fifth order" was not.** The first vortex table showed second-order convergence. The cause was the single flux per face, not a mistake in the reconstruction.
 4. **A constant of 1e-40 matters.** It limits WENO-Z on the finest smooth grid. A constant of h⁴ fixes it. Shocked results moved by 0.1% or less.
 5. **The expansion at the shoulder lowers the isolator pressure** to about 13 times the free stream, not the 29 behind the cowl shock. The planned back-pressure range was based on the computed value.
@@ -349,10 +355,9 @@ python3 python/laminar_interaction.py                      # figures and table o
 
 ## Next steps
 
-1. One more grid for each scheme in the boundary-layer case, to settle the converged length.
-2. Type IV shock interference on a cylinder: jet width, peak pressure and heating.
-3. A compression corner at Mach 7.7 and the hollow cylinder-flare, with published data.
-4. The viscous inlet, then back-pressure, shock-train position and the unstart limit for each scheme. This is the main question.
+1. Type IV shock interference on a cylinder: jet width, peak pressure and heating.
+2. A compression corner at Mach 7.7 and the hollow cylinder-flare, with published data.
+3. The viscous inlet, then back-pressure, shock-train position and the unstart limit for each scheme. This is the main question.
 
 The full plan, with eight hypotheses and the test of each, is in the [proposal](proposal/Shock_Interactions_Research_Proposal.pdf).
 
