@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "If you use this software or data, please cite it as below."
+title: "Higher-Order Computational Modelling of Shock Interactions in Hypersonic Propulsion Flows: Pilot Solver, Data and Research Proposal"
+type: software
+authors:
+  - family-names: Konduru
+    given-names: Pardhu Sri Rushi Varma
+    orcid: "https://orcid.org/0009-0005-3251-9944"
+repository-code: "https://github.com/pardhuvarmax/shock-interactions"
+license: MIT
+date-released: "2026-12-31"
+keywords:
+  - computational fluid dynamics
+  - hypersonic flow
+  - shock interactions
+  - shock/boundary-layer interaction
+  - WENO
+  - TENO
+  - equal-cost comparison
+abstract: >-
+  Does higher-order reconstruction pay at equal cost for shock interactions in hypersonic propulsion flows?
+  A two-dimensional finite-volume solver in which only the reconstruction changes (MUSCL, WENO5-JS, WENO5-Z,
+  TENO5), pilot runs for a double Mach reflection, a Mach 6 inlet and a laminar shock/boundary-layer
+  interaction, the figure scripts and a research proposal.

@@ -1,0 +1,15 @@
+# binaries, caches
+bin/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+data/rerun*/
+# LaTeX build products
+proposal/*.aux
+proposal/*.log
+proposal/*.out
+proposal/*.toc
+proposal/*.lof
+proposal/*.lot
+proposal/ch/*.aux
