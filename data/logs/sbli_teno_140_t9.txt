@@ -1,0 +1,2 @@
+deflection 3.091 p2/p1 1.1868 v/u -0.0540
+sbli_teno_140_t9 rec=4 ni=140 nj=84 it=22419 t=9 wall=396.2s Mcellstage/s=2.00 fallbacks=0

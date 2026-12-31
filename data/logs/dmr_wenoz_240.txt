@@ -1,0 +1,1 @@
+dmr_wenoz_240 rec=3 ni=780 nj=240 it=2527 t=0.2 wall=586.5s Mcellstage/s=2.42 fallbacks=28

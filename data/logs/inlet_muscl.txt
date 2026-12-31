@@ -1,0 +1,1 @@
+inlet_muscl rec=1 ni=600 nj=64 it=7169 t=10 wall=121.6s Mcellstage/s=6.79 fallbacks=0

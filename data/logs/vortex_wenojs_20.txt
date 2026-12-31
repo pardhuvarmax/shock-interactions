@@ -1,0 +1,1 @@
+vortex rec=2 fix=0 n=20 L1=8.710722e-03 Linf=1.529795e-01

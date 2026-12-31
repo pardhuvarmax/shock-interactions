@@ -1,0 +1,2 @@
+deflection 3.091 p2/p1 1.1868 v/u -0.0540
+sbli_muscl_200_t9 rec=1 ni=200 nj=120 it=28093 t=9 wall=307.9s Mcellstage/s=6.57 fallbacks=0

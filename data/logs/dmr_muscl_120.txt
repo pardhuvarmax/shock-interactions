@@ -1,0 +1,1 @@
+dmr_muscl_120 rec=1 ni=390 nj=120 it=1208 t=0.2 wall=47.2s Mcellstage/s=3.59 fallbacks=0

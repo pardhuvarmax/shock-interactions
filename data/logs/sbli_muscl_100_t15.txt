@@ -1,0 +1,2 @@
+deflection 3.091 p2/p1 1.1868 v/u -0.0540
+sbli_muscl_100_t15 rec=1 ni=100 nj=60 it=22801 t=15 wall=77.0s Mcellstage/s=5.33 fallbacks=0

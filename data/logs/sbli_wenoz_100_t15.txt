@@ -1,0 +1,2 @@
+deflection 3.091 p2/p1 1.1868 v/u -0.0540
+sbli_wenoz_100_t15 rec=3 ni=100 nj=60 it=28186 t=15 wall=151.1s Mcellstage/s=3.36 fallbacks=0

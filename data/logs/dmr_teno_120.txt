@@ -1,0 +1,1 @@
+dmr_teno_120 rec=4 ni=390 nj=120 it=1233 t=0.2 wall=52.7s Mcellstage/s=3.28 fallbacks=34679

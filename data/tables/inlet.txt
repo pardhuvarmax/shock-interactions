@@ -1,0 +1,10 @@
+inlet_muscl ramp1 3.2708 (3.2783) ramp2 7.1346 (7.1277)
+  x 16 recovery 0.6745 capture 0.9944 meanM 3.485 meanp 12.47
+  x 20 recovery 0.4947 capture 0.9947 meanM 3.297 meanp 13.29
+  x 25 recovery 0.4317 capture 0.9943 meanM 3.227 meanp 13.23
+  first reflection x 17.916285248652276 cowl refl 21.369522658724218 second 24.39110539253717 pmax 29.25715144557349
+inlet_wenoz ramp1 3.2786 (3.2783) ramp2 7.1396 (7.1277)
+  x 16 recovery 0.6773 capture 0.9952 meanM 3.487 meanp 12.49
+  x 20 recovery 0.4950 capture 0.9957 meanM 3.295 meanp 13.32
+  x 25 recovery 0.4316 capture 0.9950 meanM 3.226 meanp 13.24
+  first reflection x 17.880314025630692 cowl refl 21.369522658724218 second 24.39110539253717 pmax 28.273080684678295

@@ -1,0 +1,1 @@
+dmr_wenoz_60 rec=3 ni=195 nj=60 it=596 t=0.2 wall=8.0s Mcellstage/s=2.61 fallbacks=26

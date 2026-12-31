@@ -1,0 +1,1 @@
+vortex rec=4 fix=0 n=40 L1=4.464086e-04 Linf=8.906698e-03

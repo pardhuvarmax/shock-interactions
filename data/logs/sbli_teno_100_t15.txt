@@ -1,0 +1,2 @@
+deflection 3.091 p2/p1 1.1868 v/u -0.0540
+sbli_teno_100_t15 rec=4 ni=100 nj=60 it=25810 t=15 wall=148.9s Mcellstage/s=3.12 fallbacks=0

@@ -1,0 +1,14 @@
+DMR ref spread {'dmr_muscl_240': '0.0224', 'dmr_wenoz_240': '0.0132', 'dmr_teno_240': '0.0188'}
+dmr_muscl_60 L1 0.1516  jet region 0.4246
+dmr_wenojs_60 L1 0.1207  jet region 0.2995
+dmr_wenoz_60 L1 0.1136  jet region 0.2794
+dmr_teno_60 L1 0.1028  jet region 0.2475
+dmr_muscl_120 L1 0.0683  jet region 0.2133
+dmr_wenojs_120 L1 0.0447  jet region 0.1116
+dmr_wenoz_120 L1 0.0424  jet region 0.1008
+dmr_teno_120 L1 0.0394  jet region 0.0908
+dmr_muscl_150 L1 0.0503  jet region 0.1644
+MUSCL [('3.1s', '0.1516'), ('25.5s', '0.0683'), ('50.1s', '0.0503')] order 1.15
+WENO5-JS [('4.8s', '0.1207'), ('39.3s', '0.0447')] order 1.43
+WENO5-Z [('6.0s', '0.1136'), ('49.6s', '0.0424')] order 1.42
+TENO5 [('6.2s', '0.1028'), ('51.1s', '0.0394')] order 1.38
