@@ -1,0 +1,2 @@
+deflection 3.091 p2/p1 1.1868 v/u -0.0540
+sbli_teno_280_t20 rec=4 ni=280 nj=168 it=97020 t=20 wall=5102.4s Mcellstage/s=2.68 fallbacks=0

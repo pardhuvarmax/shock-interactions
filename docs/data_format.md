@@ -17,7 +17,7 @@ Little-endian binary:
 | 8 (ni+1)(nj+1) | float64 | y of the grid nodes |
 | 32 ni nj | float64 | density, u, v, pressure at cell centres, `[nj][ni][4]` |
 
-`fields.load("sbli_teno_200_t20")` in `python/` returns x, y and the values. Files ending in `_s0`, `_s1`, `_s2` are intermediate fields (t = 20, 25, 30) of the runs to t = 35.
+`fields.load("sbli_teno_200_t20")` in `python/` returns x, y and the values. Files ending in `_s0`, `_s1`, `_s2` are intermediate fields: t = 20, 25, 30 for `sbli_*_100_t35`; t = 25, 30 for `sbli_*_200_t35`; t = 5, 10, 15 for the 280 and 400 grids that have them.
 
 | Case | Length | Density | Velocity | Pressure |
 |---|---|---|---|---|

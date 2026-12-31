@@ -59,3 +59,8 @@ sbli_teno_200_t9 | sbli | case=sbli rec=4 n=200 nj=120 t=9 | -
 sbli_teno_200_t20 | sbli | case=sbli rec=4 n=200 nj=120 t0=9 t=20 | sbli_teno_200_t9
 sbli_wenoz_200_t20 | sbli_added | case=sbli rec=3 n=200 nj=120 t=20 | -
 sbli_muscl_280_t20 | sbli_added | case=sbli rec=1 n=280 nj=168 t=20 | -
+sbli_muscl_400_t20 | sbli_added | case=sbli rec=1 n=400 nj=240 t=20 snap=5 | -
+sbli_teno_280_t20 | sbli_added | case=sbli rec=4 n=280 nj=168 t=20 snap=5 | -
+sbli_wenoz_280_t20 | sbli_added | case=sbli rec=3 n=280 nj=168 t=20 snap=5 | -
+sbli_muscl_200_t35 | sbli_added | case=sbli rec=1 n=200 nj=120 t0=20 t=35 snap=5 | sbli_muscl_200_t20
+sbli_teno_200_t35 | sbli_added | case=sbli rec=4 n=200 nj=120 t0=20 t=35 snap=5 | sbli_teno_200_t20
