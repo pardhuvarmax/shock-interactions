@@ -16,8 +16,9 @@ This repository holds a two-dimensional finite-volume solver in which **only the
 2. **TENO pays on coarse grids.** For separation length its error is half that of MUSCL at equal cost, up to a budget of about 500 core-seconds.
 3. **That advantage ends with refinement.** From about 1500 core-seconds the schemes cannot be told apart. The finest results of the three are 0.4775, 0.4776 and 0.4778.
 4. **WENO-Z, of the same formal order, does not clearly pay at any budget.** "Order" is too coarse a label.
-5. **A "fifth-order" finite-volume scheme with one flux per face is second-order** in smooth two-dimensional flow. A transverse correction restores the order.
-6. **The cost ratio decides.** Here a fifth-order step costs 2 times a second-order one. A published study with a ratio near 6 reached the opposite verdict for one-dimensional problems, and both can be right.
+5. **For type IV shock interference no scheme wins yet.** All three give the same jet and the same peak pressure within its fluctuation. Peak *heating* is controlled by the thickness of the wall cells, not by the scheme.
+6. **A "fifth-order" finite-volume scheme with one flux per face is second-order** in smooth two-dimensional flow. A transverse correction restores the order.
+7. **The cost ratio decides.** Here a fifth-order step costs 2 times a second-order one. A published study with a ratio near 6 reached the opposite verdict for one-dimensional problems, and both can be right.
 
 ## Contents
 - [The question](#the-question)
@@ -26,6 +27,7 @@ This repository holds a two-dimensional finite-volume solver in which **only the
 - [The solver](#the-solver)
 - [Results](#results)
 - [What the finer grids showed](#what-the-finer-grids-showed)
+- [Type IV shock interference](#type-iv-shock-interference)
 - [The canonical inlet](#the-canonical-inlet)
 - [Verification](#verification)
 - [Reproducing the results](#reproducing-the-results)
@@ -60,7 +62,7 @@ Needs a C++ compiler with OpenMP and Python 3 with the packages in `requirements
 git clone https://github.com/pardhuvarmax/shock-interactions
 cd shock-interactions
 pip install -r requirements.txt
-make            # build bin/hoss and bin/hoss_eps
+make            # build bin/hoss, bin/hoss_eps and bin/hoss_cyl
 make test       # exact relations, stored data, solver (seconds)
 make check      # rerun four cases and compare them byte for byte with the stored fields
 make figures    # regenerate the figures and tables from the stored data (minutes)
@@ -81,16 +83,19 @@ All options are listed at the top of `src/hoss.cpp`.
 | Path | Contents |
 |---|---|
 | `src/hoss.cpp` | The solver, one file. |
-| `cases/cases.txt` | All 65 runs, one line each. |
+| `cases/cases.txt` | All 79 runs, one line each. |
 | `scripts/run_cases.py` | Runs a case, a group or everything, and can compare with the stored fields. |
 | `python/schemes_1d.py` | The four reconstructions in one dimension: dispersion, advection, shock tubes, weights. Independent of the solver. |
 | `python/shock_relations.py` | Exact oblique-shock relations, inlet geometry, starting limits. |
 | `python/figures_theory.py` | Figures of exact theory. |
 | `python/vortex_table.py`, `double_mach.py`, `inlet.py`, `laminar_interaction.py` | Analysis and figures of each case. |
 | `python/separation_limits.py` | Extrapolated separation length, error at equal cost, drift in time. |
+| `python/shock_interference.py` | Type IV case: wall pressure and heating against experiment. |
 | `python/prior_work.py` | Two figures drawn from the [bow-shock](https://github.com/pardhuvarmax/hypersonic-shock-geometry) and [n-body](https://github.com/pardhuvarmax/n-body) repositories. |
 | `python/fields.py`, `style.py` | Reader for solver output, plot style. |
 | `data/fields/` | Final field of every run with one, in full precision, xz-compressed. |
+| `data/wall/` | Pressure, heat flux and shear stress along the cylinder against time. |
+| `data/experiment/` | Measured pressure and heating, transcribed from Wieting (1987), run 21. |
 | `data/logs/` | Summary and residual history of every run. |
 | `data/tables/` | Printed output of the analysis scripts. |
 | `figures/` | PNG versions of the figures. The PDFs are in `proposal/fig/`. |
@@ -102,7 +107,7 @@ All options are listed at the top of `src/hoss.cpp`.
 
 | Item | Choice |
 |---|---|
-| Equations | two-dimensional compressible Euler, or laminar Navier-Stokes on stretched Cartesian grids; γ = 1.4 |
+| Equations | two-dimensional compressible Euler, or laminar Navier-Stokes on stretched Cartesian and, for the cylinder, body-fitted grids; γ = 1.4 |
 | Reconstruction | MUSCL with the van Leer limiter in primitive variables; WENO5-JS, WENO5-Z and TENO5 in local characteristic variables |
 | Flux | HLLC, with HLLE next to strong shocks for the double Mach reflection; one flux per face |
 | Transverse correction | optional, fourth order, periodic Cartesian grids only |
@@ -274,6 +279,57 @@ The pilot stopped at 200 x 120 cells. Extrapolating each scheme from its own thr
 - **The gain has a reason to end.** It comes from the separating shear layer, which TENO treats with its full linear weights. Once MUSCL resolves the layer too, nothing is left to gain.
 - **Time matters as much as space.** Continuing the 200 x 120 runs from t = 20 to 35 lengthens the bubble by 0.0023 (MUSCL) and 0.0028 (TENO). The shift is nearly the same for both, so the comparison between them stands, but it sets a floor of about 0.003 on any claim.
 
+## Type IV shock interference
+
+When an oblique shock meets the bow shock of a blunt cowl lip just below its centre, a thin supersonic jet forms between two shear layers and strikes the surface. This case is the first step beyond the pilot of the proposal. It follows run 21 of Wieting's experiment: Mach 8.03, Re = 1.94 x 10⁵ on the cylinder radius, wall at 294 K, flow deflection 12.5°, incident shock along y = 0.3271 x + 0.4147 in radii from the centre.
+
+![Mach number near the jet for three schemes.](figures/typeiv.png)
+*Instantaneous Mach number at t = 7, finest grid (200 x 144 cells). The jet strikes at about -20°. Smooth with MUSCL, unsteady with WENO-Z and TENO.*
+
+**Check without the incident shock.** Stagnation values of the undisturbed cylinder against a published grid-converged computation (Xu, Mao and Tang 2005):
+
+| | reference | MUSCL | WENO5-Z | TENO5 |
+|---|---|---|---|---|
+| pressure / ρu² | 0.9209 | 0.9218 | 0.9214 | 0.9214 |
+| heat flux / ρu³ | 0.003655 | 0.003626 | 0.003585 | 0.003580 |
+
+**With the incident shock.** Values are relative to the undisturbed stagnation point. "Mean" is the peak of the time-averaged distribution; "instant" is the average height of the peak at each moment, with its standard deviation.
+
+| | Grid | p mean | p instant | q mean | q instant | angle of p | cost (core-s) |
+|---|---|---|---|---|---|---|---|
+| **experiment** | | **8.0** | | **9.5** | | **-19°** | |
+| MUSCL | 100 x 72 | 8.9 | 8.9 ± 0.1 | 5.9 | 5.9 ± 0.1 | -21° | 287 |
+| | 140 x 100 | 9.6 | 9.9 ± 0.2 | 8.1 | 8.2 ± 0.2 | -20° | 777 |
+| | 200 x 144 | 9.8 | 10.5 ± 0.5 | 9.7 | 10.5 ± 0.6 | -20° | 2389 |
+| WENO5-Z | 100 x 72 | 9.2 | 9.3 ± 0.3 | 6.1 | 6.1 ± 0.1 | -22° | 681 |
+| | 140 x 100 | 9.1 | 10.1 ± 0.6 | 7.8 | 8.5 ± 0.5 | -21° | 1652 |
+| | 200 x 144 | 8.8 | 10.3 ± 0.9 | 8.6 | 10.1 ± 1.1 | -20° | 4602 |
+| TENO5 | 100 x 72 | 9.4 | 9.6 ± 0.5 | 5.9 | 6.0 ± 0.3 | -22° | 646 |
+| | 140 x 100 | 8.8 | 9.9 ± 0.8 | 7.2 | 8.0 ± 0.7 | -21° | 1594 |
+| | 200 x 144 | 9.1 | 10.1 ± 1.6 | 8.3 | 9.4 ± 1.9 | -20° | 4336 |
+
+![Pressure and heating along the wall.](figures/typeivwall.png)
+*Time-averaged pressure (left) and heating (right) on the finest grid, with the range over time shaded.*
+
+**The heating has not converged, and agreement with the measured peak is a coincidence.** Changing only the wall spacing, with the same 140 cells along the surface and the same scheme:
+
+| First cell height / R | p instant | q instant |
+|---|---|---|
+| 4.5 x 10⁻⁴ | 9.9 | 8.2 |
+| 2.4 x 10⁻⁴ | 9.9 | 10.7 |
+| 1.3 x 10⁻⁴ | 9.9 | **11.9** |
+
+![Peak pressure and heating against grid.](figures/typeivgrid.png)
+*Peak pressure (left) hardly depends on the grid. Peak heating (right) does, and thinner wall cells alone (diamonds) move it more than the scheme does. The diamonds for pressure lie under the circles.*
+
+What can be said so far:
+
+- **Peak pressure:** the instantaneous peaks of the three schemes on the finest grid, 10.1 to 10.5, differ by less than they fluctuate. No scheme has an advantage that could be shown at this resolution.
+- **Peak heating:** it rises by 45% when only the wall cells are thinned and is still rising. The same wall spacing was adequate for the undisturbed cylinder, where the boundary layer is thicker. No comparison of schemes for heating is meaningful until this is fixed.
+- **Unsteadiness is where the schemes differ.** The jet swings by 0.9° (MUSCL) to 1.4° (TENO), and the peak pressure fluctuates by 5% to 15%. Sweeping lowers the mean peak, so a scheme with *less* dissipation can report a *lower* mean. Whether the motion is physical or a grid effect is open: the experiment gives averages, and the amplitude still grows with refinement.
+- **Peak pressure is 10 to 22% above the measurement.** Known differences are a laminar two-dimensional model, where the thesis judges the shear layers turbulent, a gas with constant specific heats, and gauges of finite size. None has been tested here.
+- **TENO needed a safeguard.** It reached a negative pressure where the incident shock meets the bow shock. Cells in that state now get first-order fluxes, under the same rule for every scheme. MUSCL and WENO-Z never triggered it; TENO did for 300 to 1000 cell updates per run, out of 10⁹ to 10¹⁰.
+
 ## The canonical inlet
 
 The geometry follows from four choices: Mach 6, ramps of 9° and 16°, both ramp shocks on the cowl lip, and an internal contraction of 1.25. `python/shock_relations.py` regenerates it for any other choice.
@@ -309,6 +365,7 @@ The geometry follows from four choices: Mach 6, ramps of 9° and 16°, both ramp
 | Skin friction ahead of the interaction | follows Blasius |
 | Linear advection | design order for all four schemes |
 | Vortex with transverse correction, TENO | order 4.9 |
+| Undisturbed cylinder, Mach 8 | stagnation pressure within 0.1% and heat flux within 2.1% of a published computation |
 | Convergence in time, boundary-layer case | bubble length grows by 0.1 to 0.6% between t = 20 and 35 |
 
 ## Reproducing the results
@@ -316,7 +373,7 @@ The geometry follows from four choices: Mach 6, ramps of 9° and 16°, both ramp
 ```bash
 python3 scripts/run_cases.py --list
 python3 scripts/run_cases.py --group dmr --jobs 2 --check
-python3 scripts/run_cases.py --all --jobs 2 --check        # everything, about nine core-hours
+python3 scripts/run_cases.py --all --jobs 2 --check        # everything, about fifteen core-hours
 python3 python/laminar_interaction.py                      # figures and table of one case
 ```
 
@@ -327,10 +384,14 @@ python3 python/laminar_interaction.py                      # figures and table o
 | `inlet` | 2 | Mach 6 inlet, inviscid |
 | `sbli` | 16 | laminar interaction on three grids |
 | `sbli_added` | 7 | finer grids and longer runs |
+| `cyl_free` | 3 | undisturbed cylinder |
+| `cyl` | 9 | type IV interference, three schemes on three grids |
+| `cyl_wall` | 2 | the same with thinner wall cells |
 
 - New output goes to `data/rerun/`. Stored fields are never overwritten.
-- **The 58 runs of the first four groups were repeated from scratch.** Every stored field came back identical byte for byte. The `sbli_added` runs were made once. Details are in [docs/reproducibility.md](docs/reproducibility.md).
+- **The 58 runs of the first four groups were repeated from scratch.** Every stored field came back identical byte for byte. The later runs were made once, except `cyl_muscl_100` and `cyl_teno_100`, which were repeated with identical results. Details are in [docs/reproducibility.md](docs/reproducibility.md).
 - Identical bytes need the flags of the `Makefile` and a similar compiler and processor. Other builds differ by rounding, of the order of 1e-11 in the double Mach reflection at 60 cells. Vortices on the slip line can amplify that on fine grids.
+- The cylinder is compiled only into `bin/hoss_cyl`, so that the other runs keep their rounding.
 - The WENO-Z constant is an option only in `bin/hoss_eps`. Making it variable in the main build changed the rounding of every WENO-Z run.
 
 ## Known limitations
@@ -341,6 +402,7 @@ python3 python/laminar_interaction.py                      # figures and table o
 - **Two dimensions, laminar or inviscid, γ = 1.4.** No turbulence, vibration, dissociation or side walls.
 - **The central question is not answered yet.** No shock train, back-pressure or unstart has been computed. The outlet option in the solver is untested.
 - **The bubble is longer than measured,** like earlier two-dimensional computations.
+- **Peak heating of the type IV case is not converged** with respect to the wall spacing.
 - **Cost ratios belong to this code.** Shared flux and data structures keep the ratio near 2.
 - **WENO5-JS** was run for the vortex, the one-dimensional tests and the double Mach reflection only.
 
@@ -355,7 +417,7 @@ python3 python/laminar_interaction.py                      # figures and table o
 
 ## Next steps
 
-1. Type IV shock interference on a cylinder: jet width, peak pressure and heating.
+1. Converge the heating of the type IV case. The explicit time step shrinks with the square of the wall cell, so this needs implicit treatment of the wall-normal viscous terms. Then compare the schemes at equal cost.
 2. A compression corner at Mach 7.7 and the hollow cylinder-flare, with published data.
 3. The viscous inlet, then back-pressure, shock-train position and the unstart limit for each scheme. This is the main question.
 
@@ -373,6 +435,8 @@ Main sources:
 - R. Borges et al., *An improved weighted essentially non-oscillatory scheme for hyperbolic conservation laws*, J. Comput. Phys. 227, 2008. WENO-Z.
 - L. Fu, X. Y. Hu and N. A. Adams, *A family of high-order targeted ENO schemes for compressible-fluid simulations*, J. Comput. Phys. 305, 2016. TENO.
 - R. J. Hakkinen et al., *The interaction of an oblique shock wave with a laminar boundary layer*, NASA Memo 2-18-59W, 1959.
+- A. R. Wieting, *Experimental study of shock wave interference heating on a cylindrical leading edge*, [dissertation](https://digitalcommons.odu.edu/cgi/viewcontent.cgi?article=1290&context=mae_etds), Old Dominion University, 1987. Conditions and measurements of the type IV case.
+- K. Xu, M. Mao and L. Tang, *[A multidimensional gas-kinetic BGK scheme for hypersonic viscous flow](https://www.math.hkust.edu.hk/~makxu/PAPER/xu_mao_tang.pdf)*, J. Comput. Phys. 203, 2005. Reference for the undisturbed cylinder; position of the incident shock.
 - E. Katzer, *On the lengthscales of laminar shock/boundary-layer interaction*, J. Fluid Mech. 206, 1989.
 
 The full reference list is in the proposal.
