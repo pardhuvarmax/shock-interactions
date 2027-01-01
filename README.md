@@ -1,4 +1,4 @@
-<img src="arts/cover.webp" alt="Cover of Shock Interactions in Hypersonic Propulsion Flows" width="280">
+![arts-shock-interactions](arts/banner.webp)
 
 # Shock Interactions in Hypersonic Propulsion Flows
 > When does reconstruction order pay at equal cost?
