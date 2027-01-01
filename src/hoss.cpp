@@ -7,6 +7,7 @@
 //            dmr     double Mach reflection of a Mach 10 shock
 //            inlet   two-ramp inlet with a zero-thickness cowl, inviscid
 //            sbli    oblique shock on a laminar boundary layer, Mach 2
+//            cyl     blunt cylinder with or without an impinging shock, laminar; only in bin/hoss_cyl
 //   rec      0 first order, 1 MUSCL (van Leer, primitive variables), 2 WENO5-JS, 3 WENO5-Z, 4 TENO5
 //            (2-4 in local characteristic variables)
 //   n, nj    cells; for dmr per unit length; ni for the inlet
@@ -19,6 +20,10 @@
 //   snap     interval between intermediate fields
 //   Re, beta, bt, H      sbli: Reynolds number, shock angle in degrees, wall stretching, domain height
 //   x1, xl, yl, Li, M    inlet: second-ramp corner, lip position, isolator length, Mach number
+//   M, Re, Tinf, Tw      cyl: Mach number, Reynolds number on the radius, temperatures in K
+//   imp, beta, yi        cyl: 1 impinging shock along y = tan(beta) x + yi, angle in degrees
+//   thj, cl              cyl: angle about which cells are clustered, strength (0 uniform)
+//   t1st, tavg, dtw      cyl: end of the first-order start, start of averaging, wall output interval
 //   pb, pb0, tpb, dtr    inlet: back-pressure, its first value, start and duration of the rise (not used yet)
 //
 // Method: finite volumes with one flux per face, HLLC, third-order strong-stability-preserving Runge-Kutta.
@@ -34,6 +39,11 @@
 #include <omp.h>
 #include <string>
 #include <vector>
+#ifdef CYLINDER // the default build must not contain this code: it would change the rounding of the stored runs
+#define CYL(...) __VA_ARGS__
+#else
+#define CYL(...)
+#endif
 using namespace std;
 typedef double D;
 static const D g = 1.4;
@@ -267,9 +277,137 @@ struct Sim {
                 yc[j * ni + i] = .25 * (y[a] + y[b] + y[c] + y[d]);
             }
     }
+#ifdef CYLINDER
+    vector<D> Xg, Yg, dw0, dw1; // cell centres with ghosts; distance of the first two cells from the wall
+    D Tw_ = 1, Smu = 110.4, tb = 0, yi = 0;
+    bool imp = false;
+    void ghosts() { // centres of the ghost cells: mirrored at the wall, extrapolated elsewhere
+        Xg.assign(U.size(), 0);
+        Yg = Xg;
+        dw0.resize(ni);
+        dw1 = dw0;
+        for (int j = 0; j < nj; j++)
+            for (int i = 0; i < ni; i++) {
+                Xg[id(i, j)] = xc[j * ni + i];
+                Yg[id(i, j)] = yc[j * ni + i];
+            }
+        for (int i = 0; i < ni; i++) {
+            D wx = .5 * (x[nd(i, 0)] + x[nd(i + 1, 0)]), wy = .5 * (y[nd(i, 0)] + y[nd(i + 1, 0)]),
+              l = hypot(jlx[i], jly[i]), nx = jlx[i] / l, ny = jly[i] / l;
+            dw0[i] = (xc[i] - wx) * nx + (yc[i] - wy) * ny;
+            dw1[i] = (xc[ni + i] - wx) * nx + (yc[ni + i] - wy) * ny;
+            for (int k = 1; k <= 3; k++) {
+                Xg[id(i, -k)] = 2 * wx - Xg[id(i, k - 1)];
+                Yg[id(i, -k)] = 2 * wy - Yg[id(i, k - 1)];
+                Xg[id(i, nj - 1 + k)] = 2 * Xg[id(i, nj - 2 + k)] - Xg[id(i, nj - 3 + k)];
+                Yg[id(i, nj - 1 + k)] = 2 * Yg[id(i, nj - 2 + k)] - Yg[id(i, nj - 3 + k)];
+            }
+        }
+        for (int j = -3; j < nj + 3; j++)
+            for (int k = 1; k <= 3; k++)
+                for (auto *q : {&Xg, &Yg}) {
+                    vector<D> &Q = *q;
+                    Q[id(-k, j)] = 2 * Q[id(1 - k, j)] - Q[id(2 - k, j)];
+                    Q[id(ni - 1 + k, j)] = 2 * Q[id(ni - 2 + k, j)] - Q[id(ni - 3 + k, j)];
+                }
+    }
+    const V4 &outer(int a) const { // state outside the bow shock: behind or ahead of the impinging shock
+        return imp && Yg[a] < tb * Xg[a] + yi ? ps2 : inf;
+    }
+    void bc_cylinder() {
+        for (int i = 0; i < ni; i++)
+            for (int k = 1; k <= 3; k++) {
+                V4 w = prim(U[id(i, k - 1)]); // isothermal no-slip wall
+                D T = g * w[3] / w[0], Tg = max(2 * Tw_ - T, .5 * Tw_);
+                U[id(i, -k)] = cons(g * w[3] / Tg, -w[1], -w[2], w[3]);
+                int a = id(i, nj - 1 + k);
+                U[a] = outer(a);
+            }
+        for (int j = -3; j < nj + 3; j++)
+            for (int k = 1; k <= 3; k++) {
+                U[id(-k, j)] = U[id(0, j)];
+                U[id(ni - 1 + k, j)] = U[id(ni - 1, j)];
+            }
+    }
+    D muT(D T) const {
+        return pow(T, 1.5) * (1 + Smu) / (T + Smu);
+    }
+    // pressure, heat flux into the wall and shear stress of wall cell i; units rho a^2, rho a^3, rho a^2
+    void wall(int i, D &p, D &q, D &tau) const {
+        V4 a = prim(U[id(i, 0)]), b = prim(U[id(i, 1)]);
+        D l = hypot(jlx[i], jly[i]), nx = jlx[i] / l, ny = jly[i] / l, d0 = dw0[i], d1 = dw1[i];
+        D c0 = d1 / (d0 * (d1 - d0)), c1 = -d0 / (d1 * (d1 - d0)); // second-order one-sided derivative
+        D Ta = g * a[3] / a[0], Tb = g * b[3] / b[0], m = M / Re * muT(Tw_);
+        p = a[3];
+        q = m / ((g - 1) * .72) * (c0 * (Ta - Tw_) + c1 * (Tb - Tw_));
+        tau = m * (c0 * (-a[1] * ny + a[2] * nx) + c1 * (-b[1] * ny + b[2] * nx));
+    }
+    // viscous terms on a general structured grid, central differences in grid coordinates
+    void visc_general() {
+        static vector<V4> P;
+        P.resize(U.size());
+        int s = ni + 6;
+#pragma omp parallel for
+        for (size_t a = 0; a < U.size(); a++) {
+            P[a] = prim(U[a]);
+            P[a][3] = g * P[a][3] / P[a][0];
+        }
+        const D K = M / Re, kT = 1 / ((g - 1) * .72);
+        // flux through the face between cells a and b = a + e with area vector (lx, ly); t: step along the face
+        auto face = [&](int a, int e, int t, D lx, D ly) {
+            int b = a + e;
+            D xe = Xg[b] - Xg[a], ye = Yg[b] - Yg[a], xt = .25 * (Xg[a + t] - Xg[a - t] + Xg[b + t] - Xg[b - t]),
+              yt = .25 * (Yg[a + t] - Yg[a - t] + Yg[b + t] - Yg[b - t]), J = 1 / (xe * yt - xt * ye);
+            D G[4][2], q[4];
+            for (int k = 1; k < 4; k++) {
+                D fe = P[b][k] - P[a][k], ft = .25 * (P[a + t][k] - P[a - t][k] + P[b + t][k] - P[b - t][k]);
+                G[k][0] = (fe * yt - ft * ye) * J;
+                G[k][1] = (ft * xe - fe * xt) * J;
+                q[k] = .5 * (P[a][k] + P[b][k]);
+            }
+            D m = K * muT(q[3]), dv = 2. / 3 * (G[1][0] + G[2][1]), txx = m * (2 * G[1][0] - dv),
+              tyy = m * (2 * G[2][1] - dv), txy = m * (G[1][1] + G[2][0]);
+            return V4{{0, txx * lx + txy * ly, txy * lx + tyy * ly,
+                       (q[1] * txx + q[2] * txy + m * kT * G[3][0]) * lx +
+                           (q[1] * txy + q[2] * tyy + m * kT * G[3][1]) * ly}};
+        };
+#pragma omp parallel
+        {
+#pragma omp for
+            for (int j = 0; j < nj; j++) {
+                V4 pf;
+                for (int i = 0; i <= ni; i++) {
+                    V4 f = face(id(i - 1, j), 1, s, ilx[j * (ni + 1) + i], ily[j * (ni + 1) + i]);
+                    if (i > 0)
+                        for (int k = 1; k < 4; k++)
+                            Rh[id(i - 1, j)][k] += (f[k] - pf[k]) / vol[j * ni + i - 1];
+                    pf = f;
+                }
+            }
+#pragma omp for
+            for (int i = 0; i < ni; i++) {
+                D p, q, tau;
+                wall(i, p, q, tau);
+                V4 pf = {{0, -tau * jly[i], tau * jlx[i], q * hypot(jlx[i], jly[i])}};
+                for (int j = 1; j <= nj; j++) {
+                    V4 f = {{0, 0, 0, 0}};
+                    if (j < nj)
+                        f = face(id(i, j - 1), s, 1, jlx[j * ni + i], jly[j * ni + i]);
+                    for (int k = 1; k < 4; k++)
+                        Rh[id(i, j - 1)][k] += (f[k] - pf[k]) / vol[(j - 1) * ni + i];
+                    pf = f;
+                }
+            }
+        }
+    }
+#endif
     // cas: 0 periodic 1 DMR 2 inlet 3 SBLI
     // ghost cells
     void bc() {
+#ifdef CYLINDER
+        bc_cylinder();
+        return;
+#endif
         if (cas == 0) {
             for (int j = 0; j < nj; j++)
                 for (int k = 1; k <= 3; k++) {
@@ -353,6 +491,69 @@ struct Sim {
                 flag[id(i, j)] = m > 1.0;
             }
     }
+#ifdef CYLINDER
+    long long NFIX = 0;
+    vector<V4> Us;
+    vector<char> bad;
+    map<pair<int, int>, int> where;
+    // Cells that a stage would leave with a non-positive density or pressure get first-order HLLE fluxes on all
+    // four faces, and the stage is repeated for them and their neighbours. Conservative; the same for every scheme.
+    void repair(D a0, D dt) {
+        for (int pass = 0; pass < 20; pass++) {
+            vector<int> todo;
+            for (int j = 0; j < nj; j++)
+                for (int i = 0; i < ni; i++)
+                    if (!(U[id(i, j)][0] > 1e-3) || !(pres(U[id(i, j)]) > 1e-3))
+                        todo.push_back(j * ni + i);
+            if (todo.empty())
+                return;
+            NFIX += todo.size();
+            swap(U, Us); // U: state at the start of the stage, with ghosts
+            auto change = [&](V4 &F, int a, int b, D lx, D ly) {
+                D l = hypot(lx, ly);
+                V4 f = riem(U[a], U[b], lx / l, ly / l, true);
+                for (int k = 0; k < 4; k++) {
+                    D d = f[k] * l - F[k];
+                    F[k] = f[k] * l;
+                    f[k] = d;
+                }
+                return f;
+            };
+            auto add = [&](int i, int j, const V4 &d, D sg) {
+                if (i < 0 || j < 0 || i >= ni || j >= nj)
+                    return;
+                for (int k = 0; k < 4; k++)
+                    Rh[id(i, j)][k] += sg * d[k] / vol[j * ni + i];
+            };
+            for (int c : todo) {
+                int i = c % ni, j = c / ni;
+                where[{i, j}]++;
+                for (int e = 0; e < 2; e++) {
+                    int f = j * (ni + 1) + i + e;
+                    V4 d = change(Fi[f], id(i + e - 1, j), id(i + e, j), ilx[f], ily[f]);
+                    add(i + e - 1, j, d, -1);
+                    add(i + e, j, d, 1);
+                    f = (j + e) * ni + i;
+                    if (j + e > 0) {
+                        d = change(Gj[f], id(i, j + e - 1), id(i, j + e), jlx[f], jly[f]);
+                        add(i, j + e - 1, d, -1);
+                        add(i, j + e, d, 1);
+                    }
+                }
+            }
+            swap(U, Us);
+            for (int c : todo)
+                for (int q = 0; q < 5; q++) {
+                    int i = c % ni + (q == 1) - (q == 2), j = c / ni + (q == 3) - (q == 4);
+                    if (i < 0 || j < 0 || i >= ni || j >= nj)
+                        continue;
+                    int a = id(i, j);
+                    for (int k = 0; k < 4; k++)
+                        U[a][k] = a0 * U0[a][k] + (1 - a0) * (Us[a][k] + dt * Rh[a][k]);
+                }
+        }
+    }
+#endif
     // right-hand side: face fluxes in both directions, cowl walls, viscous terms
     void rhs() {
         bc();
@@ -411,6 +612,10 @@ struct Sim {
                     V4 f = riem(L, R, nx, ny, HYB && (flag[id(i, j - 1)] || flag[id(i, j)]));
                     for (int k = 0; k < 4; k++)
                         f[k] *= l;
+                    CYL(if (j == 0) {
+                        D p = pres(U[id(i, 0)]);
+                        f = {{0, p * lx, p * ly, 0}};
+                    })
                     Gj[j * ni + i] = f;
                 }
             }
@@ -449,6 +654,10 @@ struct Sim {
                     Rh[id(i, j)] = r;
                 }
         }
+#ifdef CYLINDER
+        visc_general();
+        return;
+#endif
         if (Re > 0)
             visc();
     }
@@ -585,6 +794,10 @@ struct Sim {
                 D s = (fabs(w[1] * ax + w[2] * ay) + a * hypot(ax, ay) + fabs(w[1] * bx + w[2] * by) +
                        a * hypot(bx, by)) /
                       vol[j * ni + i];
+                CYL({
+                    D V = vol[j * ni + i], nu = M / Re * muT(a * a) / w[0] * g / .72;
+                    s += 2 * nu * (ax * ax + ay * ay + bx * bx + by * by) / (V * V);
+                } if (0))
                 if (Re > 0) {
                     D T = a * a;
                     D nu = M / Re * mu(T) / w[0] * g / .72;
@@ -603,6 +816,7 @@ struct Sim {
         for (int s = 0; s < 3; s++) {
             t = t0 + ct[s] * dt;
             rhs();
+            CYL(Us = U;)
 #pragma omp parallel for reduction(+ : res)
             for (int j = 0; j < nj; j++)
                 for (int i = 0; i < ni; i++) {
@@ -613,6 +827,7 @@ struct Sim {
                     if (s == 0)
                         res += Rh[a][0] * Rh[a][0];
                 }
+            CYL(repair(A[s], dt);)
         }
         t = t0 + dt;
         return sqrt(res / (ni * nj));
@@ -652,7 +867,7 @@ int main(int c, char **v) {
     CT = G("ct", 1e-5);
     MPFIX = G("fix", 0);
     string cs = o["case"], out = o["out"];
-    if (cs != "vortex" && cs != "dmr" && cs != "inlet" && cs != "sbli") {
+    if (cs != "vortex" && cs != "dmr" && cs != "inlet" && cs != "sbli" CYL(&&cs != "cyl")) {
         fprintf(stderr, "usage: hoss case=vortex|dmr|inlet|sbli out=STEM [key=value ...], see src/hoss.cpp\n");
         return 2;
     }
@@ -826,6 +1041,74 @@ int main(int c, char **v) {
             S.t = G("t0", 9);
         }
     }
+#ifdef CYLINDER
+    const int rec = REC;
+    vector<D> mean;
+    D tsum = 0, tavg = G("tavg", 1e9), t1st = G("t1st", .3), dtw = G("dtw", .01), nextw = 0;
+    FILE *wf = fopen((out + ".wall").c_str(), "wb");
+    if (cs != "cyl") {
+        fprintf(stderr, "bin/hoss_cyl runs case=cyl only\n");
+        return 2;
+    }
+    {
+        S.cas = 4;
+        S.M = G("M", 8.03);
+        S.Re = G("Re", 194000);
+        D Tinf = G("Tinf", 122.11);
+        S.Tw_ = G("Tw", 294.44) / Tinf;
+        S.Smu = 110.4 / Tinf;
+        S.imp = G("imp", 1);
+        S.yi = G("yi", .4147);
+        int nj = G("nj", n);
+        S.init(n, nj);
+        // spacing functions, integrated numerically so that refined grids are nested
+        D thj = G("thj", -20) * M_PI / 180, cl = G("cl", 3), e = G("ew", .03);
+        const int Q = 200000;
+        vector<D> ca(Q + 1, 0), cb(Q + 1, 0);
+        for (int k = 0; k < Q; k++) {
+            D th = -M_PI / 2 + M_PI * (k + .5) / Q, z = (th - thj) / .35;
+            ca[k + 1] = ca[k] + 1 + cl / (1 + z * z); // cells per radian
+            D q = min(1., (k + .5) / Q / .25);
+            cb[k + 1] = cb[k] + e + (1 - e) * q * q * (3 - 2 * q); // cell height
+        }
+        for (int i = 0; i <= n; i++) {
+            D want = ca[Q] * i / n;
+            int k = min<int>(Q - 1, upper_bound(ca.begin(), ca.end(), want) - ca.begin() - 1);
+            D th = -M_PI / 2 + M_PI * (k + (want - ca[k]) / (ca[k + 1] - ca[k])) / Q;
+            if (i == n)
+                th = M_PI / 2;
+            D R = G("r0", 2.2) + (G("r1", 4) - G("r0", 2.2)) * pow(sin(.5 * fabs(th)), 2) * 2;
+            for (int j = 0; j <= nj; j++) {
+                D f = (D)j / nj * Q;
+                int m = min(Q - 1, (int)f);
+                D r = 1 + (R - 1) * (cb[m] + (f - m) * (cb[m + 1] - cb[m])) / cb[Q];
+                S.x[S.nd(i, j)] = -r * cos(th);
+                S.y[S.nd(i, j)] = r * sin(th);
+            }
+        }
+        S.metrics();
+        S.ghosts();
+        D be = G("beta", 18.1114) * M_PI / 180, m = S.M * sin(be), pr = 1 + 2 * g / (g + 1) * (m * m - 1),
+          rr = (g + 1) * m * m / ((g - 1) * m * m + 2), un = m / rr, ut = S.M * cos(be);
+        S.tb = tan(be);
+        S.inf = cons(1, S.M, 0, 1 / g);
+        S.ps2 = cons(rr, ut * cos(be) + un * sin(be), ut * sin(be) - un * cos(be), pr / g);
+        printf("deflection %.3f p2/p1 %.4f first cell %.3e\n", atan((ut * sin(be) - un * cos(be)) / (ut * cos(be) + un * sin(be))) * 180 / M_PI, pr, 2 * S.dw0[n / 2]);
+        for (int j = 0; j < nj; j++)
+            for (int i = 0; i < n; i++) { // free stream, brought to rest smoothly at the wall
+                int a = S.id(i, j);
+                V4 w = prim(S.outer(a));
+                D f = tanh((hypot(S.Xg[a], S.Yg[a]) - 1) / .1);
+                S.U[a] = cons(w[0], w[1] * f, w[2] * f, w[3]);
+            }
+        fwrite(&n, 4, 1, wf);
+        for (int i = 0; i < n; i++) {
+            float th = atan2(S.Yg[S.id(i, 0)], -S.Xg[S.id(i, 0)]) * 180 / M_PI;
+            fwrite(&th, 4, 1, wf);
+        }
+        mean.assign(4 * n * nj, 0);
+    }
+#endif
     auto T0 = chrono::steady_clock::now();
     int it = 0;
     D pbt = G("pb", 0), t1 = G("tpb", 0), dtr = G("dtr", 3);
@@ -842,8 +1125,33 @@ int main(int c, char **v) {
             D f = min(1., (S.t - t1) / dtr);
             S.pb = (G("pb0", 10) + (pbt - G("pb0", 10)) * .5 * (1 - cos(M_PI * f))) / g;
         }
+#ifdef CYLINDER
+        REC = S.t < t1st ? 0 : rec;
+#endif
         D r = S.step(dt);
         it++;
+#ifdef CYLINDER
+        if (S.t >= nextw) {
+            nextw += dtw;
+            vector<float> b(1, S.t);
+            for (int i = 0; i < S.ni; i++) {
+                D q[3];
+                S.wall(i, q[0], q[1], q[2]);
+                b.insert(b.end(), q, q + 3);
+            }
+            fwrite(b.data(), 4, b.size(), wf);
+            fflush(wf);
+        }
+        if (S.t > tavg) {
+            tsum += dt;
+            for (int j = 0; j < S.nj; j++)
+                for (int i = 0; i < S.ni; i++) {
+                    V4 w = prim(S.U[S.id(i, j)]);
+                    for (int k = 0; k < 4; k++)
+                        mean[4 * (j * S.ni + i) + k] += dt * w[k];
+                }
+        }
+#endif
         if (it % 200 == 0) {
             fprintf(lg, "%d %g %g %g %lld\n", it, S.t, dt, r, NFB);
             fflush(lg);
@@ -857,4 +1165,18 @@ int main(int c, char **v) {
     printf("%s rec=%d ni=%d nj=%d it=%d t=%g wall=%.1fs Mcellstage/s=%.2f fallbacks=%lld\n", out.c_str(), REC,
            S.ni, S.nj, it, S.t, w, 1e-6 * it * 3. * S.ni * S.nj / w, NFB);
     S.dump(out);
+#ifdef CYLINDER
+    printf("repaired cells=%lld\n", S.NFIX);
+    if (getenv("WHERE"))
+        for (auto &q : S.where)
+            printf("%d %d %.3f %.3f %d\n", q.first.first, q.first.second, S.Xg[S.id(q.first.first, q.first.second)], S.Yg[S.id(q.first.first, q.first.second)], q.second);
+    if (tsum > 0) {
+        for (int j = 0; j < S.nj; j++)
+            for (int i = 0; i < S.ni; i++) {
+                D *w = &mean[4 * (j * S.ni + i)];
+                S.U[S.id(i, j)] = cons(w[0] / tsum, w[1] / tsum, w[2] / tsum, w[3] / tsum);
+            }
+        S.dump(out + "_mean");
+    }
+#endif
 }

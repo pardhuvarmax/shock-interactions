@@ -64,3 +64,17 @@ sbli_teno_280_t20 | sbli_added | case=sbli rec=4 n=280 nj=168 t=20 snap=5 | -
 sbli_wenoz_280_t20 | sbli_added | case=sbli rec=3 n=280 nj=168 t=20 snap=5 | -
 sbli_muscl_200_t35 | sbli_added | case=sbli rec=1 n=200 nj=120 t0=20 t=35 snap=5 | sbli_muscl_200_t20
 sbli_teno_200_t35 | sbli_added | case=sbli rec=4 n=200 nj=120 t0=20 t=35 snap=5 | sbli_teno_200_t20
+cyl_free_muscl_60 | cyl_free | case=cyl imp=0 cl=0 Re=183500 Tinf=124.94 rec=1 hyb=1 n=60 nj=100 t=6 tavg=5 | -
+cyl_free_teno_60 | cyl_free | case=cyl imp=0 cl=0 Re=183500 Tinf=124.94 rec=4 hyb=1 n=60 nj=100 t=6 tavg=5 | -
+cyl_free_wenoz_60 | cyl_free | case=cyl imp=0 cl=0 Re=183500 Tinf=124.94 rec=3 hyb=1 n=60 nj=100 t=6 tavg=5 | -
+cyl_muscl_100 | cyl | case=cyl rec=1 hyb=1 n=100 nj=72 t=7 tavg=4 | -
+cyl_teno_100 | cyl | case=cyl rec=4 hyb=1 n=100 nj=72 t=7 tavg=4 | -
+cyl_wenoz_100 | cyl | case=cyl rec=3 hyb=1 n=100 nj=72 t=7 tavg=4 | -
+cyl_muscl_140 | cyl | case=cyl rec=1 hyb=1 n=140 nj=100 t=7 tavg=4 | -
+cyl_teno_140 | cyl | case=cyl rec=4 hyb=1 n=140 nj=100 t=7 tavg=4 | -
+cyl_wenoz_140 | cyl | case=cyl rec=3 hyb=1 n=140 nj=100 t=7 tavg=4 | -
+cyl_muscl_200 | cyl | case=cyl rec=1 hyb=1 n=200 nj=144 t=7 tavg=4 | -
+cyl_teno_200 | cyl | case=cyl rec=4 hyb=1 n=200 nj=144 t=7 tavg=4 | -
+cyl_wenoz_200 | cyl | case=cyl rec=3 hyb=1 n=200 nj=144 t=7 tavg=4 | -
+cyl_muscl_140_wall1 | cyl_wall | case=cyl rec=1 hyb=1 n=140 nj=110 ew=.0173 t=5.5 tavg=4 | -
+cyl_muscl_140_wall2 | cyl_wall | case=cyl rec=1 hyb=1 n=140 nj=120 ew=.01 t=5.5 tavg=4 | -

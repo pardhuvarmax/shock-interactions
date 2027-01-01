@@ -68,7 +68,9 @@ def main():
             if os.path.exists(stem + ".txt"):
                 return
             extra = [f"out={stem}"] + ([f"restart={os.path.join(o.out, start)}.bin"] if start else [])
-            solver = SOLVER + ("_eps" if any(x.startswith("eps=") for x in args) else "")
+            solver = SOLVER + (
+                "_eps" if any(x.startswith("eps=") for x in args) else "_cyl" if "case=cyl" in args else ""
+            )
             r = subprocess.run([solver] + args + extra, env=env, capture_output=True, text=True)
             text = r.stdout.replace(stem, name)
             note = ""
