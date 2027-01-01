@@ -87,6 +87,21 @@ def test_schemes_agree_on_the_finest_grids():
     assert max(length) - min(length) < 5e-4
 
 
+def test_undisturbed_cylinder_matches_published_stagnation_values():
+    for s in ("muscl", "wenoz", "teno"):
+        b = np.load(f"{ROOT}/data/wall/cyl_free_{s}_60.npz")
+        k, c = b["t"] > 5, abs(b["theta"]) < 4
+        assert b["p"][k][:, c].mean() / 8.03**2 == pytest.approx(0.9209, rel=0.003)
+        assert b["q"][k][:, c].mean() / 8.03**3 == pytest.approx(0.003655, rel=0.025)
+
+
+def test_type_iv_jet_strikes_where_it_was_measured():
+    for s in ("muscl", "wenoz", "teno"):
+        b = np.load(f"{ROOT}/data/wall/cyl_{s}_200.npz")
+        p = b["p"][b["t"] >= 4].mean(0)
+        assert b["theta"][p.argmax()] == pytest.approx(-19.1, abs=2)
+
+
 def test_skin_friction_ahead_of_the_shock_follows_blasius():
     x, c, _ = cf("sbli_teno_200_t20")
     k = (x > 0.3) & (x < 0.5)
