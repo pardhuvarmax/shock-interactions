@@ -1,0 +1,3 @@
+deflection 12.500 p2/p1 7.1031 first cell 6.508e-04
+cyl_teno_100 rec=4 ni=100 nj=72 it=86736 t=7 wall=653.2s Mcellstage/s=2.87 fallbacks=1432165
+repaired cells=321

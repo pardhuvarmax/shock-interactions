@@ -1,0 +1,17 @@
+undisturbed cylinder: p0/(rho u^2), q0/(rho u^3); reference 0.9209, 0.003655
+  muscl  0.9218 0.003626
+  wenoz  0.9214 0.003585
+  teno   0.9214 0.003580
+type IV: peak of the time-mean profile (angle), mean of the instantaneous peak +- standard deviation
+  experiment             p  8.02 (-19.1)  q  9.52 (-19.0)
+  cyl_muscl_100          p  8.89 (-20.7)  8.90+-0.10  q  5.88 (-20.7)  5.89+-0.06  jet swing 0.36 deg  first cell 6.5e-04  cost 287 core-s  repaired 0
+  cyl_wenoz_100          p  9.15 (-21.5)  9.25+-0.32  q  6.08 (-21.5)  6.12+-0.13  jet swing 0.53 deg  first cell 6.5e-04  cost 681 core-s  repaired 0
+  cyl_teno_100           p  9.35 (-21.5)  9.59+-0.46  q  5.93 (-21.5)  6.01+-0.26  jet swing 0.69 deg  first cell 6.5e-04  cost 646 core-s  repaired 321
+  cyl_muscl_140          p  9.64 (-20.0)  9.90+-0.17  q  8.05 (-20.0)  8.19+-0.18  jet swing 0.59 deg  first cell 4.5e-04  cost 777 core-s  repaired 0
+  cyl_wenoz_140          p  9.06 (-21.3) 10.07+-0.55  q  7.76 (-21.3)  8.53+-0.45  jet swing 1.10 deg  first cell 4.5e-04  cost 1652 core-s  repaired 0
+  cyl_teno_140           p  8.82 (-21.3)  9.92+-0.78  q  7.18 (-21.3)  7.95+-0.69  jet swing 1.26 deg  first cell 4.5e-04  cost 1594 core-s  repaired 1048
+  cyl_muscl_200          p  9.75 (-20.4) 10.54+-0.52  q  9.74 (-20.9) 10.45+-0.64  jet swing 0.86 deg  first cell 3.0e-04  cost 2389 core-s  repaired 0
+  cyl_wenoz_200          p  8.82 (-20.0) 10.29+-0.86  q  8.55 (-20.9) 10.07+-1.10  jet swing 1.34 deg  first cell 3.0e-04  cost 4602 core-s  repaired 0
+  cyl_teno_200           p  9.14 (-20.4) 10.12+-1.56  q  8.25 (-21.3)  9.42+-1.88  jet swing 1.39 deg  first cell 3.0e-04  cost 4336 core-s  repaired 864
+  cyl_muscl_140_wall1    p  9.58 (-20.0)  9.94+-0.19  q 10.33 (-20.0) 10.69+-0.57  jet swing 0.73 deg  first cell 2.4e-04  cost 1192 core-s  repaired 0
+  cyl_muscl_140_wall2    p  9.50 (-20.0)  9.85+-0.23  q 11.27 (-20.0) 11.94+-0.59  jet swing 0.67 deg  first cell 1.3e-04  cost 3147 core-s  repaired 0

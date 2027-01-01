@@ -27,6 +27,14 @@ Little-endian binary:
 
 The inlet grid has 48 cells between ramp and cowl and 16 above the cowl.
 
+## Cylinder runs
+
+`cyl_SCHEME_N` has N cells along the surface; `cyl_free` is the cylinder without the incident shock; `wall1` and `wall2` have thinner wall cells. Lengths are in cylinder radii with the origin at the centre, the flow runs in +x and i increases from the lower to the upper side. `_mean` fields are averages over density, velocity and pressure from `tavg` to the end.
+
+`data/wall/*.npz` holds `theta` (degrees from the front, positive upwards), `t`, and `p`, `q`, `tau` as `[time, cell]` in units of ρa², ρa³ and ρa² of the free stream. Divide q by M³ for units of ρu³.
+
+`data/experiment/*.csv` was transcribed from the scanned tables of Wieting (1987), run 21. Unreadable entries are left out.
+
 ## Logs: `data/logs/`
 
 - `*.txt`: the solver's summary. `it` is the number of steps, `Mcellstage/s` the speed during that run (other jobs were running, so do not use it for cost), `fallbacks` the number of faces that reverted to first order.

@@ -1,0 +1,3 @@
+deflection 12.500 p2/p1 7.1031 first cell 4.491e-04
+cyl_wenoz_140 rec=3 ni=140 nj=100 it=114094 t=7 wall=1637.5s Mcellstage/s=2.93 fallbacks=225848
+repaired cells=0

@@ -1,0 +1,3 @@
+deflection 12.500 p2/p1 7.1031 first cell 6.508e-04
+cyl_muscl_100 rec=1 ni=100 nj=72 it=73182 t=7 wall=291.3s Mcellstage/s=5.43 fallbacks=0
+repaired cells=0
